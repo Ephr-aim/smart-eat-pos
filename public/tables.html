@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Table QR Codes - Smart Eat</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+        .header h1 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 32px;
+        }
+        .qr-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+        }
+        .qr-card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        .qr-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+        .table-number {
+            font-size: 28px;
+            font-weight: bold;
+            color: #764ba2;
+            margin-bottom: 15px;
+        }
+        .qr-code {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 15px 0;
+            display: inline-block;
+        }
+        .qr-placeholder {
+            width: 150px;
+            height: 150px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            margin: 0 auto;
+        }
+        .table-url {
+            font-size: 11px;
+            color: #718096;
+            word-break: break-all;
+            background: #f7fafc;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+        .print-btn {
+            background: #764ba2;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .note {
+            background: #fef3c7;
+            padding: 15px;
+            border-radius: 12px;
+            margin-top: 25px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📱 Table QR Codes</h1>
+            <p>Print these QR codes and place on tables. Customers scan to order online.</p>
+        </div>
+
+        <div class="qr-grid" id="qrGrid"></div>
+        
+        <div class="note">
+            💡 <strong>How to use:</strong> Print each QR code and place on the corresponding table.<br/>
+            Customers scan with their phone camera → Opens ordering page → Orders go directly to kitchen
+        </div>
+    </div>
+
+    <script>
+        const tables = [
+            { id: 1, number: "Table 1", seats: 4 },
+            { id: 2, number: "Table 2", seats: 2 },
+            { id: 3, number: "Table 3", seats: 4 },
+            { id: 4, number: "Table 4", seats: 6 }
+        ];
+        
+        const baseUrl = window.location.origin;
+        
+        function generateQRCode(tableId, tableNumber) {
+            const orderUrl = `${baseUrl}/?table=${tableId}`;
+            
+            return `
+                <div class="qr-card">
+                    <div class="table-number">🍽️ ${tableNumber}</div>
+                    <div class="qr-code">
+                        <div class="qr-placeholder">
+                            📱 SCAN ME<br/>
+                            Table ${tableId}
+                        </div>
+                    </div>
+                    <div class="table-url">
+                        🔗 ${orderUrl}
+                    </div>
+                    <button class="print-btn" onclick="printQR('${orderUrl}', ${tableId})">
+                        🖨️ Print QR for ${tableNumber}
+                    </button>
+                </div>
+            `;
+        }
+        
+        function printQR(url, tableId) {
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>QR Code - Table ${tableId}</title>
+                    <style>
+                        body {
+                            display: flex;
+                            justify-content: center;
+                            align-items: center;
+                            height: 100vh;
+                            font-family: Arial;
+                            text-align: center;
+                        }
+                        .qr-box {
+                            border: 2px dashed #764ba2;
+                            padding: 40px;
+                            border-radius: 20px;
+                        }
+                        .qr-placeholder {
+                            width: 200px;
+                            height: 200px;
+                            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                            border-radius: 20px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            color: white;
+                            margin: 20px auto;
+                        }
+                        .url {
+                            font-size: 12px;
+                            color: #666;
+                            word-break: break-all;
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="qr-box">
+                        <h2>🍕 Smart Eat Restaurant</h2>
+                        <h3>Table ${tableId}</h3>
+                        <div class="qr-placeholder">
+                            📱 SCAN ME
+                        </div>
+                        <p>Scan with your phone camera to order</p>
+                        <div class="url">${url}</div>
+                        <p style="margin-top: 20px;">or type the URL in your browser</p>
+                    </div>
+                </body>
+                </html>
+            `);
+            printWindow.print();
+        }
+        
+        function loadQRCodes() {
+            const grid = document.getElementById('qrGrid');
+            grid.innerHTML = '';
+            tables.forEach(table => {
+                grid.innerHTML += generateQRCode(table.id, table.number);
+            });
+        }
+        
+        loadQRCodes();
+    </script>
+</body>
+</html>

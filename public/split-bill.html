@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Split Bill - Smart Eat</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 25px 30px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+        .header h1 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 28px;
+        }
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+        .section {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+        }
+        .section h2 {
+            color: #4a5568;
+            margin-bottom: 20px;
+            border-left: 4px solid #764ba2;
+            padding-left: 15px;
+            font-size: 18px;
+        }
+        .order-select {
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .order-select.selected {
+            background: #f3e8ff;
+            border: 2px solid #764ba2;
+        }
+        .order-select h3 {
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+        .bill-summary {
+            background: #f3e8ff;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .person-card {
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 12px;
+        }
+        .person-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .person-name {
+            font-weight: bold;
+            color: #764ba2;
+        }
+        .person-amount {
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .items-list {
+            font-size: 13px;
+            color: #4a5568;
+            margin: 10px 0;
+            padding-left: 15px;
+        }
+        .add-person {
+            background: #764ba2;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            width: 100%;
+            margin: 10px 0;
+            font-weight: 500;
+        }
+        .process-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+        .equal-split {
+            background: #e2e8f0;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 10px 0;
+        }
+        .payment-method {
+            display: flex;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        .method-btn {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #764ba2;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .method-btn.selected {
+            background: #764ba2;
+            color: white;
+        }
+        .success {
+            background: #c6f6d5;
+            color: #22543d;
+            padding: 12px;
+            border-radius: 10px;
+            margin-top: 15px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💰 Split Bill</h1>
+            <p>Divide order between multiple people</p>
+        </div>
+
+        <div class="main-grid">
+            <div class="section">
+                <h2>📋 Select Order</h2>
+                <div id="ordersList"></div>
+            </div>
+
+            <div class="section">
+                <h2>👥 Split Bill</h2>
+                <div id="splitSection">
+                    <div style="text-align:center; padding:40px; color:#a0aec0;">
+                        Select an order to split
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedOrder = null;
+        let persons = [];
+        
+        async function loadOrders() {
+            const res = await fetch('/api/orders');
+            const orders = await res.json();
+            const unpaidOrders = orders.filter(o => o.status !== 'paid');
+            
+            const container = document.getElementById('ordersList');
+            if (unpaidOrders.length === 0) {
+                container.innerHTML = '<div style="text-align:center; padding:40px; color:#a0aec0;">No pending orders</div>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            unpaidOrders.forEach(order => {
+                container.innerHTML += `
+                    <div class="order-select ${selectedOrder?.id === order.id ? 'selected' : ''}" onclick="selectOrder(${order.id})">
+                        <h3>Order #${order.id}</h3>
+                        <div>Table ${order.tableId} • ${order.customerName}</div>
+                        <div><strong>Total: $${order.total.toFixed(2)}</strong></div>
+                        <div style="font-size:12px; margin-top:5px;">${order.items.length} items</div>
+                    </div>
+                `;
+            });
+        }
+        
+        async function selectOrder(orderId) {
+            const res = await fetch('/api/orders');
+            const orders = await res.json();
+            selectedOrder = orders.find(o => o.id === orderId);
+            
+            persons = [
+                { name: "Person 1", amount: selectedOrder.total, items: [...selectedOrder.items], paid: false }
+            ];
+            
+            renderSplitSection();
+            loadOrders();
+        }
+        
+        function renderSplitSection() {
+            if (!selectedOrder) return;
+            
+            const totalPaid = persons.filter(p => p.paid).reduce((sum, p) => sum + p.amount, 0);
+            const remaining = selectedOrder.total - totalPaid;
+            
+            const container = document.getElementById('splitSection');
+            container.innerHTML = `
+                <div class="bill-summary">
+                    <strong>Order #${selectedOrder.id}</strong><br/>
+                    Total: $${selectedOrder.total.toFixed(2)}<br/>
+                    Paid: $${totalPaid.toFixed(2)}<br/>
+                    Remaining: $${remaining.toFixed(2)}
+                </div>
+                
+                <button class="equal-split" onclick="equalSplit()">🔀 Equal Split (${persons.length} people)</button>
+                <button class="add-person" onclick="addPerson()">+ Add Person</button>
+                
+                <div id="personsList"></div>
+                
+                ${remaining > 0 ? `<button class="process-btn" onclick="processPayment()">💰 Process Remaining $${remaining.toFixed(2)}</button>` : '<div class="success">✅ Bill fully paid!</div>'}
+            `;
+            
+            const personsDiv = document.getElementById('personsList');
+            personsDiv.innerHTML = '';
+            persons.forEach((person, idx) => {
+                personsDiv.innerHTML += `
+                    <div class="person-card" style="${person.paid ? 'opacity:0.6' : ''}">
+                        <div class="person-header">
+                            <input type="text" value="${person.name}" onchange="updatePersonName(${idx}, this.value)" style="font-weight:bold; width:120px;" />
+                            <span class="person-amount">$${person.amount.toFixed(2)}</span>
+                        </div>
+                        <div class="items-list">
+                            ${person.items.map(item => `${item.name} x${item.quantity}`).join(', ')}
+                        </div>
+                        <div class="payment-method">
+                            <button class="method-btn ${person.paymentMethod === 'cash' ? 'selected' : ''}" onclick="setPaymentMethod(${idx}, 'cash')">💵 Cash</button>
+                            <button class="method-btn ${person.paymentMethod === 'card' ? 'selected' : ''}" onclick="setPaymentMethod(${idx}, 'card')">💳 Card</button>
+                            <button class="method-btn ${person.paymentMethod === 'mpesa' ? 'selected' : ''}" onclick="setPaymentMethod(${idx}, 'mpesa')">📱 M-Pesa</button>
+                        </div>
+                        ${!person.paid ? `<button onclick="markPersonPaid(${idx})" style="background:#10b981; color:white; border:none; padding:8px; border-radius:8px; width:100%; margin-top:8px;">✅ Mark as Paid</button>` : '<span style="color:#10b981;">✓ Paid</span>'}
+                    </div>
+                `;
+            });
+        }
+        
+        function equalSplit() {
+            const equalAmount = selectedOrder.total / persons.length;
+            persons = persons.map(p => ({ ...p, amount: equalAmount }));
+            renderSplitSection();
+        }
+        
+        function addPerson() {
+            persons.push({ 
+                name: `Person ${persons.length + 1}`, 
+                amount: 0, 
+                items: [], 
+                paid: false 
+            });
+            equalSplit();
+        }
+        
+        function updatePersonName(idx, name) {
+            persons[idx].name = name;
+            renderSplitSection();
+        }
+        
+        function setPaymentMethod(idx, method) {
+            persons[idx].paymentMethod = method;
+            renderSplitSection();
+        }
+        
+        function markPersonPaid(idx) {
+            persons[idx].paid = true;
+            renderSplitSection();
+        }
+        
+        async function processPayment() {
+            const totalPaid = persons.filter(p => p.paid).reduce((sum, p) => sum + p.amount, 0);
+            
+            if (totalPaid >= selectedOrder.total) {
+                await fetch(`/api/orders/${selectedOrder.id}/status`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: 'paid' })
+                });
+                alert(`✅ Order #${selectedOrder.id} fully paid!\n${persons.length} people split the bill.`);
+                selectedOrder = null;
+                persons = [];
+                loadOrders();
+                renderSplitSection();
+            } else {
+                alert(`⚠️ Still need $${(selectedOrder.total - totalPaid).toFixed(2)} to complete payment`);
+            }
+        }
+        
+        setInterval(loadOrders, 3000);
+        loadOrders();
+    </script>
+</body>
+</html>

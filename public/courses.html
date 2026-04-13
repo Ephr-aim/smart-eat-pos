@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Course Management - Smart Eat</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+        .course-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+        .course-card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+        }
+        .course-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        .menu-item {
+            background: #f7fafc;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .menu-item.selected {
+            background: #f3e8ff;
+            border: 2px solid #764ba2;
+        }
+        .order-summary {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            margin-top: 25px;
+        }
+        .course-order {
+            background: #f7fafc;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 12px;
+            border-left: 4px solid #764ba2;
+        }
+        .send-btn {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            width: 100%;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        .fire-btn {
+            background: #f59e0b;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            margin-left: 8px;
+        }
+        .badge-starter { background: #3b82f6; color: white; }
+        .badge-main { background: #f59e0b; color: white; }
+        .badge-dessert { background: #ec489a; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 style="color:#764ba2;">🍽️ Course Management</h1>
+            <p>Starter → Main Course → Dessert</p>
+        </div>
+
+        <div class="course-grid">
+            <div class="course-card">
+                <div class="course-header">🥗 STARTER COURSE</div>
+                <div id="starterItems"></div>
+            </div>
+            <div class="course-card">
+                <div class="course-header">🍖 MAIN COURSE</div>
+                <div id="mainItems"></div>
+            </div>
+            <div class="course-card">
+                <div class="course-header">🍰 DESSERT</div>
+                <div id="dessertItems"></div>
+            </div>
+        </div>
+
+        <div class="order-summary">
+            <h3 style="margin-bottom:15px;">📋 Current Order (Table 1)</h3>
+            <div id="orderSummary"></div>
+            <div style="display: flex; gap: 10px;">
+                <button class="send-btn" onclick="sendAllCourses()">📤 Send All to Kitchen</button>
+                <button class="send-btn fire-btn" onclick="sendCourse('starter')">🔥 Send Starter Only</button>
+                <button class="send-btn fire-btn" onclick="sendCourse('main')">🔥 Send Main Only</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let courses = {
+            starter: [],
+            main: [],
+            dessert: []
+        };
+        
+        let selectedItems = {
+            starter: null,
+            main: null,
+            dessert: null
+        };
+        
+        const menuByCourse = {
+            starter: [
+                { id: 101, name: "Bruschetta", price: 6.99 },
+                { id: 102, name: "Spring Rolls", price: 5.99 },
+                { id: 103, name: "Garlic Bread", price: 4.99 }
+            ],
+            main: [
+                { id: 201, name: "Grilled Steak", price: 24.99 },
+                { id: 202, name: "Pasta Carbonara", price: 16.99 },
+                { id: 203, name: "Chicken Curry", price: 14.99 },
+                { id: 204, name: "Fish & Chips", price: 15.99 }
+            ],
+            dessert: [
+                { id: 301, name: "Tiramisu", price: 7.99 },
+                { id: 302, name: "Ice Cream", price: 4.99 },
+                { id: 303, name: "Chocolate Cake", price: 6.99 }
+            ]
+        };
+        
+        function renderCourse(courseType) {
+            const container = document.getElementById(`${courseType}Items`);
+            container.innerHTML = '';
+            
+            menuByCourse[courseType].forEach(item => {
+                const isSelected = selectedItems[courseType]?.id === item.id;
+                container.innerHTML += `
+                    <div class="menu-item ${isSelected ? 'selected' : ''}" onclick="selectItem('${courseType}', ${item.id}, '${item.name}', ${item.price})">
+                        <span>${item.name}</span>
+                        <span>$${item.price}</span>
+                    </div>
+                `;
+            });
+        }
+        
+        function selectItem(courseType, id, name, price) {
+            selectedItems[courseType] = { id, name, price };
+            renderCourse(courseType);
+            updateOrderSummary();
+        }
+        
+        function updateOrderSummary() {
+            const summaryDiv = document.getElementById('orderSummary');
+            let total = 0;
+            let html = '';
+            
+            if (selectedItems.starter) {
+                html += `<div class="course-order"><span class="badge badge-starter">Starter</span> ${selectedItems.starter.name} - $${selectedItems.starter.price}</div>`;
+                total += selectedItems.starter.price;
+            }
+            if (selectedItems.main) {
+                html += `<div class="course-order"><span class="badge badge-main">Main</span> ${selectedItems.main.name} - $${selectedItems.main.price}</div>`;
+                total += selectedItems.main.price;
+            }
+            if (selectedItems.dessert) {
+                html += `<div class="course-order"><span class="badge badge-dessert">Dessert</span> ${selectedItems.dessert.name} - $${selectedItems.dessert.price}</div>`;
+                total += selectedItems.dessert.price;
+            }
+            
+            if (!selectedItems.starter && !selectedItems.main && !selectedItems.dessert) {
+                html = '<div style="text-align:center; padding:20px; color:#a0aec0;">No items selected. Click on menu items above.</div>';
+            }
+            
+            html += `<div style="margin-top:15px; font-weight:bold;">Total: $${total.toFixed(2)}</div>`;
+            summaryDiv.innerHTML = html;
+        }
+        
+        async function sendAllCourses() {
+            const items = [];
+            if (selectedItems.starter) items.push({ ...selectedItems.starter, course: 'starter' });
+            if (selectedItems.main) items.push({ ...selectedItems.main, course: 'main' });
+            if (selectedItems.dessert) items.push({ ...selectedItems.dessert, course: 'dessert' });
+            
+            if (items.length === 0) {
+                alert('Please select items from at least one course');
+                return;
+            }
+            
+            const order = {
+                tableId: 1,
+                customerName: "Course Order",
+                items: items.map(item => ({
+                    id: item.id,
+                    name: item.name,
+                    price: item.price,
+                    quantity: 1,
+                    modifiers: [`Course: ${item.course}`]
+                })),
+                courses: items.map(i => i.course)
+            };
+            
+            const res = await fetch('/api/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(order)
+            });
+            
+            const result = await res.json();
+            alert(`✅ Order #${result.id} sent to kitchen!\nCourses: ${items.map(i => i.course).join(' → ')}`);
+            
+            selectedItems = { starter: null, main: null, dessert: null };
+            renderCourse('starter');
+            renderCourse('main');
+            renderCourse('dessert');
+            updateOrderSummary();
+        }
+        
+        async function sendCourse(courseType) {
+            if (!selectedItems[courseType]) {
+                alert(`No ${courseType} course selected`);
+                return;
+            }
+            
+            const order = {
+                tableId: 1,
+                customerName: `Course Order - ${courseType}`,
+                items: [{
+                    id: selectedItems[courseType].id,
+                    name: selectedItems[courseType].name,
+                    price: selectedItems[courseType].price,
+                    quantity: 1,
+                    modifiers: [`Course: ${courseType} - FIRE NOW`]
+                }]
+            };
+            
+            const res = await fetch('/api/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(order)
+            });
+            
+            const result = await res.json();
+            alert(`🔥 ${courseType.toUpperCase()} course sent to kitchen! Order #${result.id}`);
+            
+            selectedItems[courseType] = null;
+            renderCourse(courseType);
+            updateOrderSummary();
+        }
+        
+        renderCourse('starter');
+        renderCourse('main');
+        renderCourse('dessert');
+    </script>
+</body>
+</html>

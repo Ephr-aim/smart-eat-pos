@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Eat POS - PIN Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .login-box {
+            background: white;
+            border-radius: 40px;
+            padding: 50px;
+            width: 450px;
+            text-align: center;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+        }
+        .logo {
+            margin-bottom: 30px;
+        }
+        .logo h1 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 32px;
+        }
+        .pin-input {
+            margin: 30px 0;
+        }
+        .pin-input input {
+            width: 100%;
+            padding: 20px;
+            font-size: 32px;
+            text-align: center;
+            letter-spacing: 10px;
+            border: 3px solid #e2e8f0;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+        .pin-input input:focus {
+            outline: none;
+            border-color: #764ba2;
+        }
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 30px 0;
+        }
+        .key {
+            background: #f3e8ff;
+            padding: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .key:hover {
+            background: #764ba2;
+            color: white;
+            transform: scale(1.05);
+        }
+        .clear-btn {
+            background: #f56565;
+            color: white;
+        }
+        .login-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .error {
+            background: #fee2e2;
+            color: #dc2626;
+            padding: 12px;
+            border-radius: 12px;
+            margin-top: 15px;
+        }
+        .staff-info {
+            margin-top: 20px;
+            font-size: 12px;
+            color: #718096;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <div class="logo">
+            <h1>🍕 Smart Eat</h1>
+            <p>Enter your PIN to continue</p>
+        </div>
+        
+        <div class="pin-input">
+            <input type="password" id="pin" maxlength="4" placeholder="●●●●">
+        </div>
+        
+        <div class="keypad">
+            <button class="key" onclick="addPin(1)">1</button>
+            <button class="key" onclick="addPin(2)">2</button>
+            <button class="key" onclick="addPin(3)">3</button>
+            <button class="key" onclick="addPin(4)">4</button>
+            <button class="key" onclick="addPin(5)">5</button>
+            <button class="key" onclick="addPin(6)">6</button>
+            <button class="key" onclick="addPin(7)">7</button>
+            <button class="key" onclick="addPin(8)">8</button>
+            <button class="key" onclick="addPin(9)">9</button>
+            <button class="key clear-btn" onclick="clearPin()">⌫</button>
+            <button class="key" onclick="addPin(0)">0</button>
+            <button class="key clear-btn" onclick="clearAll()">C</button>
+        </div>
+        
+        <button class="login-btn" onclick="login()">→ Login</button>
+        <div id="errorMsg"></div>
+        <div class="staff-info">
+            👨‍🍳 Staff PINs: Admin:1234 | Waiter:1111 | Cashier:3333 | Kitchen:4444
+        </div>
+    </div>
+
+    <script>
+        let pin = '';
+        
+        function addPin(num) {
+            if (pin.length < 4) {
+                pin += num;
+                document.getElementById('pin').value = '•'.repeat(pin.length);
+            }
+        }
+        
+        function clearPin() {
+            pin = pin.slice(0, -1);
+            document.getElementById('pin').value = '•'.repeat(pin.length);
+        }
+        
+        function clearAll() {
+            pin = '';
+            document.getElementById('pin').value = '';
+        }
+        
+        async function login() {
+            if (pin.length !== 4) {
+                showError('Please enter 4-digit PIN');
+                return;
+            }
+            
+            // Demo PIN validation (in production, check against database)
+            const users = {
+                '1234': { role: 'admin', name: 'Admin', redirect: '/dashboard.html' },
+                '1111': { role: 'waiter', name: 'Waiter', redirect: '/pos.html' },
+                '3333': { role: 'cashier', name: 'Cashier', redirect: '/cashier.html' },
+                '4444': { role: 'kitchen', name: 'Kitchen', redirect: '/kitchen.html' },
+                '2222': { role: 'manager', name: 'Manager', redirect: '/dashboard.html' }
+            };
+            
+            const user = users[pin];
+            
+            if (user) {
+                localStorage.setItem('userRole', user.role);
+                localStorage.setItem('userName', user.name);
+                localStorage.setItem('isLoggedIn', 'true');
+                window.location.href = user.redirect;
+            } else {
+                showError('Invalid PIN. Please try again.');
+                clearAll();
+            }
+        }
+        
+        function showError(msg) {
+            const errorDiv = document.getElementById('errorMsg');
+            errorDiv.innerHTML = `<div class="error">❌ ${msg}</div>`;
+            setTimeout(() => { errorDiv.innerHTML = ''; }, 2000);
+        }
+        
+        document.getElementById('pin').addEventListener('keyup', (e) => {
+            if (e.key === 'Enter') login();
+        });
+    </script>
+</body>
+</html>

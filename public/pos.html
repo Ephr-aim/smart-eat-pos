@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Waiter POS - Smart Eat</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 15px;
+        }
+        .app { max-width: 1400px; margin: 0 auto; }
+        
+        button, .menu-item, .table-card, .order-type-card {
+            cursor: pointer;
+            transition: all 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        button:active, .menu-item:active, .table-card:active, .order-type-card:active {
+            transform: scale(0.97);
+        }
+        
+        .login-container {
+            background: white;
+            border-radius: 40px;
+            padding: 40px;
+            max-width: 500px;
+            margin: 40px auto;
+            text-align: center;
+        }
+        .login-container h2 { font-size: 28px; margin-bottom: 25px; color: #764ba2; }
+        .login-container select {
+            width: 100%;
+            padding: 18px;
+            margin: 10px 0;
+            border: 2px solid #e2e8f0;
+            border-radius: 20px;
+            font-size: 18px;
+        }
+        .pin-display {
+            background: #f3e8ff;
+            padding: 20px;
+            border-radius: 20px;
+            margin: 15px 0;
+            font-size: 32px;
+            letter-spacing: 15px;
+            text-align: center;
+            font-weight: bold;
+        }
+        .number-pad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin: 20px 0;
+        }
+        .num-key {
+            background: #f3e8ff;
+            border: none;
+            padding: 20px;
+            font-size: 28px;
+            font-weight: bold;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+        .num-key:active { transform: scale(0.95); background: #764ba2; color: white; }
+        .action-key { background: #e2e8f0; }
+        .login-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 18px;
+            border-radius: 20px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 15px;
+        }
+        .error { color: #dc2626; margin-top: 12px; font-size: 16px; }
+        
+        .header {
+            background: white;
+            border-radius: 24px;
+            padding: 15px 25px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .waiter-info {
+            background: #f3e8ff;
+            padding: 10px 18px;
+            border-radius: 40px;
+            font-weight: bold;
+            color: #764ba2;
+        }
+        .logout-btn {
+            background: #f56565;
+            color: white;
+            border: none;
+            padding: 10px 22px;
+            border-radius: 40px;
+            cursor: pointer;
+        }
+        
+        .order-type-container {
+            background: white;
+            border-radius: 30px;
+            padding: 35px;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .order-type-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .order-type-card {
+            background: #f3e8ff;
+            border-radius: 28px;
+            padding: 30px 20px;
+            cursor: pointer;
+            text-align: center;
+            width: 160px;
+        }
+        .order-type-card .icon { font-size: 48px; }
+        .order-type-card .label { font-size: 18px; font-weight: bold; margin-top: 10px; }
+        
+        .my-orders-section {
+            background: white;
+            border-radius: 24px;
+            padding: 25px;
+        }
+        .orders-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .sort-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        .sort-btn {
+            background: #f3e8ff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 30px;
+            cursor: pointer;
+        }
+        .sort-btn.active { background: #764ba2; color: white; }
+        .orders-list {
+            max-height: 350px;
+            overflow-y: auto;
+        }
+        .order-history-card {
+            background: #f7fafc;
+            border-radius: 16px;
+            padding: 15px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .view-btn, .reprint-btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+        .view-btn { background: #3b82f6; color: white; }
+        .reprint-btn { background: #8b5cf6; color: white; }
+        
+        .tables-container, .builder-container {
+            background: white;
+            border-radius: 24px;
+            padding: 25px;
+        }
+        .tables-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 15px;
+        }
+        .table-card {
+            background: #d1fae5;
+            border-radius: 18px;
+            padding: 22px;
+            text-align: center;
+            cursor: pointer;
+        }
+        .table-num { font-size: 22px; font-weight: bold; }
+        
+        .back-btn {
+            background: #e2e8f0;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 40px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        .two-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .menu-search {
+            width: 100%;
+            padding: 14px;
+            font-size: 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 14px;
+            margin-bottom: 15px;
+        }
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 12px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .menu-item {
+            background: #f7fafc;
+            border-radius: 14px;
+            padding: 18px;
+            text-align: center;
+            cursor: pointer;
+        }
+        .menu-item-name { font-size: 15px; font-weight: 600; }
+        .menu-item-price { color: #764ba2; font-weight: bold; margin-top: 6px; }
+        
+        .order-items {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .order-item {
+            background: #f7fafc;
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+        .order-item-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 8px;
+        }
+        .qty-btn, .delete-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .qty-btn { background: #e2e8f0; }
+        .delete-icon { background: #f56565; color: white; }
+        
+        .fees-section, .customer-section {
+            background: #f3e8ff;
+            border-radius: 16px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        .fee-row {
+            display: flex;
+            gap: 12px;
+            margin: 10px 0;
+            align-items: center;
+        }
+        .fee-row input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+        }
+        .customer-section input, .customer-section textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+        }
+        .order-total {
+            border-top: 2px solid #e2e8f0;
+            padding-top: 15px;
+            margin: 15px 0;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .complete-btn {
+            width: 100%;
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 16px;
+            border-radius: 16px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 28px;
+            padding: 25px;
+            width: 450px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modifier-option {
+            padding: 14px;
+            margin: 8px 0;
+            background: #f3e8ff;
+            border-radius: 14px;
+            cursor: pointer;
+            text-align: center;
+        }
+        .modifier-option.selected { background: #764ba2; color: white; }
+        .receipt-options {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        .receipt-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .kitchen-receipt-btn { background: #f59e0b; color: white; }
+        .customer-receipt-btn { background: #10b981; color: white; }
+        .close-receipt-btn {
+            background: #64748b;
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+        }
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #764ba2;
+            color: white;
+            padding: 14px 24px;
+            border-radius: 40px;
+            z-index: 1000;
+        }
+        .receipt-content {
+            font-family: monospace;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- Login Screen -->
+        <div id="loginScreen" class="login-container">
+            <h2>👨‍🍳 Waiter Login</h2>
+            <select id="waiterSelect">
+                <option value="">Select your name</option>
+                <option value="John Waiter">John Waiter (PIN: 1111)</option>
+                <option value="Mary Waiter">Mary Waiter (PIN: 2222)</option>
+                <option value="Peter Waiter">Peter Waiter (PIN: 3333)</option>
+                <option value="Sarah Waiter">Sarah Waiter (PIN: 4444)</option>
+            </select>
+            <div class="pin-display" id="pinDisplay">●●●●</div>
+            <div class="number-pad">
+                <button class="num-key" onclick="addPinDigit(1)">1</button>
+                <button class="num-key" onclick="addPinDigit(2)">2</button>
+                <button class="num-key" onclick="addPinDigit(3)">3</button>
+                <button class="num-key" onclick="addPinDigit(4)">4</button>
+                <button class="num-key" onclick="addPinDigit(5)">5</button>
+                <button class="num-key" onclick="addPinDigit(6)">6</button>
+                <button class="num-key" onclick="addPinDigit(7)">7</button>
+                <button class="num-key" onclick="addPinDigit(8)">8</button>
+                <button class="num-key" onclick="addPinDigit(9)">9</button>
+                <button class="num-key action-key" onclick="clearPinDigit()">⌫</button>
+                <button class="num-key" onclick="addPinDigit(0)">0</button>
+                <button class="num-key action-key" onclick="clearAllPin()">C</button>
+            </div>
+            <button class="login-btn" onclick="login()">Login →</button>
+            <div id="loginError" class="error"></div>
+        </div>
+
+        <!-- Main App -->
+        <div id="mainApp" style="display:none;">
+            <div class="header">
+                <h2>👨‍🍳 Waiter POS</h2>
+                <div>
+                    <span class="waiter-info" id="waiterNameDisplay"></span>
+                    <button class="logout-btn" onclick="logout()">Logout</button>
+                </div>
+            </div>
+
+            <div id="orderTypeScreen">
+                <div class="order-type-container">
+                    <h2>Select Order Type</h2>
+                    <div class="order-type-buttons">
+                        <div class="order-type-card" onclick="selectOrderType('takeaway')"><div class="icon">📦</div><div class="label">Takeaway</div></div>
+                        <div class="order-type-card" onclick="selectOrderType('dine_in')"><div class="icon">🍽️</div><div class="label">Dine In</div></div>
+                        <div class="order-type-card" onclick="selectOrderType('delivery')"><div class="icon">🚚</div><div class="label">Delivery</div></div>
+                    </div>
+                </div>
+                <div class="my-orders-section">
+                    <div class="orders-header">
+                        <h3>📋 My Orders</h3>
+                        <div class="sort-buttons">
+                            <button class="sort-btn active" onclick="sortOrders('all')">All</button>
+                            <button class="sort-btn" onclick="sortOrders('takeaway')">Takeaway</button>
+                            <button class="sort-btn" onclick="sortOrders('dine_in')">Dine In</button>
+                            <button class="sort-btn" onclick="sortOrders('delivery')">Delivery</button>
+                        </div>
+                    </div>
+                    <div class="orders-list" id="myOrdersList"></div>
+                </div>
+            </div>
+
+            <div id="tablesScreen" style="display:none;">
+                <div class="tables-container">
+                    <button class="back-btn" onclick="goBackToOrderType()">← Back</button>
+                    <h3>Select Table</h3>
+                    <div class="tables-grid" id="tablesGrid"></div>
+                </div>
+            </div>
+
+            <div id="builderScreen" style="display:none;">
+                <div class="builder-container">
+                    <button class="back-btn" id="builderBackBtn" onclick="goBackFromBuilder()">← Back</button>
+                    <div class="two-columns">
+                        <div>
+                            <input type="text" class="menu-search" id="menuSearch" placeholder="🔍 Search menu..." onkeyup="searchMenu()">
+                            <div class="menu-grid" id="menuGrid"></div>
+                        </div>
+                        <div>
+                            <h4>Current Order</h4>
+                            <div class="order-items" id="orderItemsList"></div>
+                            <div id="extraFeesSection" class="fees-section" style="display:none;">
+                                <div class="fee-row" id="containerFeeRow" style="display:none;">
+                                    <label>📦 Container Fee:</label>
+                                    <input type="number" id="containerFee" value="50" oninput="updateTotal()">
+                                </div>
+                                <div class="fee-row" id="deliveryFeeRow" style="display:none;">
+                                    <label>🚚 Delivery Fee:</label>
+                                    <input type="number" id="deliveryFee" value="100" oninput="updateTotal()">
+                                </div>
+                            </div>
+                            <div id="customerInfoSection" class="customer-section" style="display:none;">
+                                <input type="text" id="customerName" placeholder="Customer name">
+                                <input type="tel" id="customerPhone" placeholder="Phone number">
+                                <textarea id="deliveryAddress" placeholder="Delivery address" rows="2"></textarea>
+                            </div>
+                            <div class="order-total" id="orderTotal">Total: KSh 0</div>
+                            <button class="complete-btn" id="completeBtn" onclick="completeOrder()">✅ Complete Order</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modifier Modal -->
+    <div id="modifierModal" class="modal">
+        <div class="modal-content">
+            <h3>➕ Add Modifiers</h3>
+            <div id="modifierList"></div>
+            <textarea id="itemNote" placeholder="Special instructions" rows="2" style="width:100%; margin:12px 0; padding:10px; border-radius:12px;"></textarea>
+            <button onclick="confirmAddItem()" style="background:#10b981; color:white; padding:14px; border:none; border-radius:14px; width:100%;">Add to Order</button>
+            <button onclick="closeModal('modifierModal')" style="margin-top:8px; padding:12px; width:100%;">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Receipt Options Modal (Stays open until manually closed) -->
+    <div id="receiptOptionsModal" class="modal">
+        <div class="modal-content">
+            <h3>🧾 Receipt Options</h3>
+            <p id="receiptOrderInfo" style="margin-bottom: 15px;"></p>
+            <div class="receipt-options">
+                <button class="receipt-btn kitchen-receipt-btn" onclick="printKitchenReceipt()">🍳 Kitchen Receipt</button>
+                <button class="receipt-btn customer-receipt-btn" onclick="printCustomerReceipt()">🧾 Customer Receipt</button>
+            </div>
+            <button class="close-receipt-btn" onclick="closeReceiptModal()">✓ Done - Close</button>
+        </div>
+    </div>
+
+    <!-- Order Details Modal -->
+    <div id="orderDetailsModal" class="modal">
+        <div class="modal-content">
+            <h3>📋 Order Details</h3>
+            <div id="orderDetailsContent"></div>
+            <button onclick="reprintCustomerReceipt()" style="margin-top:15px; padding:12px; width:100%; background:#8b5cf6; color:white; border:none; border-radius:12px;">🖨️ Reprint Customer Receipt</button>
+            <button onclick="closeModal('orderDetailsModal')" style="margin-top:10px; padding:12px; width:100%; background:#64748b; color:white; border:none; border-radius:12px;">Close</button>
+        </div>
+    </div>
+
+    <div id="notification"></div>
+
+    <script>
+        let currentWaiter = null;
+        let currentOrderType = null;
+        let selectedTable = null;
+        let currentItems = [];
+        let nextOrderId = 1;
+        let currentMenuItem = null;
+        let selectedModifiers = [];
+        let waiterOrders = [];
+        let currentSort = "all";
+        let enteredPin = "";
+        let completedOrderData = null;
+        
+        const waiters = { "John Waiter": "1111", "Mary Waiter": "2222", "Peter Waiter": "3333", "Sarah Waiter": "4444" };
+        const menu = [
+            { id: 1, name: "Margherita Pizza", price: 1299, modifiers: ["Extra Cheese +200", "No Onions", "Extra Basil +100"] },
+            { id: 2, name: "Pepperoni Pizza", price: 1499, modifiers: ["Extra Cheese +200", "Spicy +100"] },
+            { id: 3, name: "Caesar Salad", price: 899, modifiers: ["Grilled Chicken +300", "No Dressing"] },
+            { id: 4, name: "Classic Burger", price: 1099, modifiers: ["Bacon +200", "Extra Cheese +100", "No Pickles"] },
+            { id: 5, name: "Coke", price: 299, modifiers: ["Extra Ice", "No Ice", "Lemon +50"] },
+            { id: 6, name: "Pasta Carbonara", price: 1399, modifiers: ["Extra Bacon +200", "Mushrooms +150"] },
+            { id: 7, name: "Chicken Wings", price: 999, modifiers: ["Blue Cheese +100", "Extra Spicy"] },
+            { id: 8, name: "Tiramisu", price: 599, modifiers: ["Extra Chocolate +50"] }
+        ];
+        const tables = [1,2,3,4,5,6,7,8,9,10].map(i => ({ id: i, number: `Table ${i}` }));
+        
+        function loadNextOrderId() {
+            const saved = localStorage.getItem('nextOrderId');
+            if (saved) nextOrderId = parseInt(saved);
+            else nextOrderId = 1;
+        }
+        function saveNextOrderId() { localStorage.setItem('nextOrderId', nextOrderId); }
+        
+        function loadWaiterOrders() {
+            const saved = localStorage.getItem(`waiter_orders_${currentWaiter}`);
+            if (saved) waiterOrders = JSON.parse(saved);
+            else waiterOrders = [];
+            renderMyOrders();
+        }
+        function saveWaiterOrders() { localStorage.setItem(`waiter_orders_${currentWaiter}`, JSON.stringify(waiterOrders)); }
+        
+        loadNextOrderId();
+        
+        function addPinDigit(num) { if (enteredPin.length < 4) { enteredPin += num; updatePinDisplay(); } }
+        function clearPinDigit() { enteredPin = enteredPin.slice(0, -1); updatePinDisplay(); }
+        function clearAllPin() { enteredPin = ""; updatePinDisplay(); }
+        function updatePinDisplay() { document.getElementById('pinDisplay').innerHTML = '●'.repeat(enteredPin.length) + '○'.repeat(4 - enteredPin.length); }
+        
+        function login() {
+            const selectedName = document.getElementById('waiterSelect').value;
+            if (!selectedName) { document.getElementById('loginError').innerText = "Select your name"; return; }
+            if (waiters[selectedName] !== enteredPin) { document.getElementById('loginError').innerText = "Invalid PIN"; clearAllPin(); return; }
+            currentWaiter = selectedName;
+            document.getElementById('waiterNameDisplay').innerHTML = `👨‍🍳 ${currentWaiter}`;
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            loadWaiterOrders();
+        }
+        
+        function logout() {
+            currentWaiter = null;
+            document.getElementById('loginScreen').style.display = 'block';
+            document.getElementById('mainApp').style.display = 'none';
+            document.getElementById('waiterSelect').value = "";
+            enteredPin = ""; updatePinDisplay();
+        }
+        
+        function selectOrderType(type) {
+            currentOrderType = type;
+            currentItems = [];
+            selectedTable = null;
+            if (type === 'dine_in') {
+                document.getElementById('orderTypeScreen').style.display = 'none';
+                document.getElementById('tablesScreen').style.display = 'block';
+                renderTables();
+            } else {
+                document.getElementById('orderTypeScreen').style.display = 'none';
+                document.getElementById('builderScreen').style.display = 'block';
+                setupBuilder();
+            }
+        }
+        
+        function renderTables() {
+            document.getElementById('tablesGrid').innerHTML = tables.map(table => `<div class="table-card" onclick="selectTable(${table.id})"><div class="table-num">${table.number}</div></div>`).join('');
+        }
+        
+        function selectTable(tableId) {
+            selectedTable = tables.find(t => t.id === tableId);
+            document.getElementById('tablesScreen').style.display = 'none';
+            document.getElementById('builderScreen').style.display = 'block';
+            setupBuilder();
+        }
+        
+        function setupBuilder() {
+            renderMenu();
+            renderCurrentOrder();
+            updateTotal();
+            const extra = document.getElementById('extraFeesSection');
+            const containerRow = document.getElementById('containerFeeRow');
+            const deliveryRow = document.getElementById('deliveryFeeRow');
+            const customerDiv = document.getElementById('customerInfoSection');
+            if (currentOrderType === 'takeaway') {
+                extra.style.display = 'block';
+                containerRow.style.display = 'flex';
+                deliveryRow.style.display = 'none';
+                customerDiv.style.display = 'none';
+                document.getElementById('containerFee').value = 50;
+            } else if (currentOrderType === 'delivery') {
+                extra.style.display = 'block';
+                containerRow.style.display = 'none';
+                deliveryRow.style.display = 'flex';
+                customerDiv.style.display = 'block';
+                document.getElementById('deliveryFee').value = 100;
+            } else {
+                extra.style.display = 'none';
+                customerDiv.style.display = 'none';
+            }
+            document.getElementById('builderBackBtn').onclick = () => { document.getElementById('builderScreen').style.display = 'none'; document.getElementById(currentOrderType === 'dine_in' ? 'tablesScreen' : 'orderTypeScreen').style.display = 'block'; };
+        }
+        
+        function goBackToOrderType() {
+            document.getElementById('builderScreen').style.display = 'none';
+            document.getElementById('tablesScreen').style.display = 'none';
+            document.getElementById('orderTypeScreen').style.display = 'block';
+        }
+        
+        function goBackFromBuilder() {
+            if (currentOrderType === 'dine_in') {
+                document.getElementById('builderScreen').style.display = 'none';
+                document.getElementById('tablesScreen').style.display = 'block';
+            } else {
+                goBackToOrderType();
+            }
+        }
+        
+        function renderMenu() {
+            const searchTerm = document.getElementById('menuSearch')?.value.toLowerCase() || '';
+            let filtered = menu;
+            if (searchTerm) filtered = menu.filter(item => item.name.toLowerCase().includes(searchTerm));
+            document.getElementById('menuGrid').innerHTML = filtered.map(item => `<div class="menu-item" onclick="openModifierModal(${item.id}, '${item.name}', ${item.price})"><div class="menu-item-name">${item.name}</div><div class="menu-item-price">KSh ${item.price}</div></div>`).join('');
+        }
+        function searchMenu() { renderMenu(); }
+        
+        function openModifierModal(id, name, price) {
+            const item = menu.find(i => i.id === id);
+            currentMenuItem = { id, name, price, modifiers: item.modifiers || [] };
+            selectedModifiers = [];
+            document.getElementById('modifierList').innerHTML = '<label>Add-ons:</label>' + currentMenuItem.modifiers.map(mod => `<div class="modifier-option" onclick="toggleModifier(this, '${mod}')">${mod}</div>`).join('');
+            document.getElementById('itemNote').value = '';
+            document.getElementById('modifierModal').style.display = 'flex';
+        }
+        
+        function toggleModifier(el, mod) { el.classList.toggle('selected'); if (el.classList.contains('selected')) selectedModifiers.push(mod); else selectedModifiers = selectedModifiers.filter(m => m !== mod); }
+        
+        function confirmAddItem() {
+            let finalPrice = currentMenuItem.price;
+            selectedModifiers.forEach(mod => { const match = mod.match(/\+\s?(\d+)/); if (match) finalPrice += parseInt(match[1]); });
+            currentItems.push({ id: currentMenuItem.id, name: currentMenuItem.name, price: finalPrice, quantity: 1, modifiers: [...selectedModifiers], notes: document.getElementById('itemNote').value });
+            closeModal('modifierModal');
+            renderCurrentOrder();
+            updateTotal();
+            showNotification(`${currentMenuItem.name} added`);
+        }
+        
+        function renderCurrentOrder() {
+            const container = document.getElementById('orderItemsList');
+            if (!container) return;
+            if (currentItems.length === 0) { container.innerHTML = '<div style="text-align:center; padding:30px;">No items added</div>'; return; }
+            container.innerHTML = currentItems.map((item, idx) => `
+                <div class="order-item">
+                    <div style="display:flex; justify-content:space-between;"><span><strong>${item.name}</strong></span><span>KSh ${item.price * item.quantity}</span></div>
+                    ${item.modifiers.length ? `<div style="font-size:11px; color:#8b5cf6;">📌 ${item.modifiers.join(', ')}</div>` : ''}
+                    ${item.notes ? `<div style="font-size:11px; color:#f59e0b;">📝 ${item.notes}</div>` : ''}
+                    <div class="order-item-controls">
+                        <button class="qty-btn" onclick="updateQty(${idx}, -1)">-</button><span>${item.quantity}</span>
+                        <button class="qty-btn" onclick="updateQty(${idx}, 1)">+</button>
+                        <button class="delete-icon" onclick="deleteItem(${idx})">🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function updateQty(idx, delta) { const newQty = currentItems[idx].quantity + delta; if (newQty < 1) currentItems.splice(idx, 1); else currentItems[idx].quantity = newQty; renderCurrentOrder(); updateTotal(); }
+        function deleteItem(idx) { currentItems.splice(idx, 1); renderCurrentOrder(); updateTotal(); }
+        
+        function updateTotal() {
+            const subtotal = currentItems.reduce((s, i) => s + (i.price * i.quantity), 0);
+            const containerFee = parseInt(document.getElementById('containerFee')?.value) || 0;
+            const deliveryFee = parseInt(document.getElementById('deliveryFee')?.value) || 0;
+            let extra = 0;
+            if (currentOrderType === 'takeaway') extra = containerFee;
+            if (currentOrderType === 'delivery') extra = deliveryFee;
+            const total = subtotal + extra;
+            let html = `Subtotal: KSh ${subtotal}<br>`;
+            if (currentOrderType === 'takeaway') html += `Container Fee: KSh ${containerFee}<br>`;
+            if (currentOrderType === 'delivery') html += `Delivery Fee: KSh ${deliveryFee}<br>`;
+            html += `<strong>Total: KSh ${total}</strong>`;
+            document.getElementById('orderTotal').innerHTML = html;
+        }
+        
+        function completeOrder() {
+            if (currentItems.length === 0) { showNotification("No items to complete"); return; }
+            document.getElementById('completeBtn').disabled = true;
+            
+            const subtotal = currentItems.reduce((s, i) => s + (i.price * i.quantity), 0);
+            const containerFee = parseInt(document.getElementById('containerFee')?.value) || 0;
+            const deliveryFee = parseInt(document.getElementById('deliveryFee')?.value) || 0;
+            let extra = 0;
+            if (currentOrderType === 'takeaway') extra = containerFee;
+            if (currentOrderType === 'delivery') extra = deliveryFee;
+            const total = subtotal + extra;
+            const orderId = nextOrderId;
+            
+            let customerName = "";
+            let customerPhone = "";
+            let deliveryAddress = "";
+            if (currentOrderType === 'delivery') {
+                customerName = document.getElementById('customerName').value || "Guest";
+                customerPhone = document.getElementById('customerPhone').value || "";
+                deliveryAddress = document.getElementById('deliveryAddress').value || "";
+            } else if (currentOrderType === 'dine_in' && selectedTable) {
+                customerName = `Table ${selectedTable.number}`;
+            } else {
+                customerName = "Takeaway Customer";
+            }
+            
+            const orderData = {
+                id: orderId,
+                waiter: currentWaiter,
+                type: currentOrderType,
+                table: selectedTable?.number || null,
+                customerName: customerName,
+                customerPhone: customerPhone,
+                deliveryAddress: deliveryAddress,
+                items: [...currentItems],
+                subtotal: subtotal,
+                containerFee: currentOrderType === 'takeaway' ? containerFee : 0,
+                deliveryFee: currentOrderType === 'delivery' ? deliveryFee : 0,
+                total: total,
+                status: 'pending_payment',
+                createdAt: new Date().toISOString(),
+                amountPaid: 0
+            };
+            
+            // Save to waiter's orders
+            waiterOrders.unshift(orderData);
+            saveWaiterOrders();
+            
+            // Save to pending orders for cashier
+            let pending = JSON.parse(localStorage.getItem('pending_orders') || '[]');
+            pending.push(orderData);
+            localStorage.setItem('pending_orders', JSON.stringify(pending));
+            
+            // Increment order ID for next order
+            nextOrderId++;
+            saveNextOrderId();
+            
+            renderMyOrders();
+            
+            // Store completed order for receipt printing
+            completedOrderData = orderData;
+            
+            // Show receipt options popup (stays open)
+            document.getElementById('receiptOrderInfo').innerHTML = `Order #${orderData.id}<br>Total: KSh ${orderData.total}`;
+            document.getElementById('receiptOptionsModal').style.display = 'flex';
+            
+            // Reset current order
+            currentItems = [];
+            renderCurrentOrder();
+            updateTotal();
+            document.getElementById('completeBtn').disabled = false;
+            
+            if (currentOrderType === 'delivery') {
+                document.getElementById('customerName').value = '';
+                document.getElementById('customerPhone').value = '';
+                document.getElementById('deliveryAddress').value = '';
+            }
+        }
+        
+        function closeReceiptModal() {
+            document.getElementById('receiptOptionsModal').style.display = 'none';
+            completedOrderData = null;
+            goBackToOrderType();
+        }
+        
+        function printKitchenReceipt() {
+            if (!completedOrderData) return;
+            const order = completedOrderData;
+            
+            const receiptHtml = `
+                <div style="text-align:center;">
+                    <h3>🍕 SMART EAT RESTAURANT</h3>
+                    <p>KITCHEN ORDER</p>
+                    <hr>
+                    <p><strong>Order #: ${order.id}</strong></p>
+                    <p><strong>Waiter:</strong> ${order.waiter}</p>
+                    <p><strong>Type:</strong> ${order.type === 'dine_in' ? 'Dine In' : order.type === 'takeaway' ? 'Takeaway' : 'Delivery'}</p>
+                    <p><strong>Customer:</strong> ${order.customerName}</p>
+                    <hr>
+                    ${order.items.map(item => `
+                        <div style="display:flex; justify-content:space-between; margin:5px 0;">
+                            <span>${item.quantity}x ${item.name}</span>
+                        </div>
+                        ${item.modifiers.length ? `<div style="font-size:10px; color:#666;">📌 ${item.modifiers.join(', ')}</div>` : ''}
+                        ${item.notes ? `<div style="font-size:10px; color:#f59e0b;">📝 ${item.notes}</div>` : ''}
+                    `).join('')}
+                    <hr>
+                    <p>Time: ${new Date().toLocaleTimeString()}</p>
+                    <p>👨‍🍳 Please prepare</p>
+                </div>
+            `;
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Kitchen Receipt - Order #${order.id}</title>
+                    <style>
+                        body { font-family: monospace; padding: 20px; max-width: 300px; margin: 0 auto; }
+                        hr { border-top: 1px dashed #000; }
+                    </style>
+                </head>
+                <body>${receiptHtml}<script>window.print(); window.close();<\/script></body>
+                </html>
+            `);
+            printWindow.document.close();
+            
+            showNotification(`Kitchen receipt printed for Order #${order.id}`);
+            // Do NOT close the modal - waiter can print multiple receipts
+        }
+        
+        function printCustomerReceipt() {
+            if (!completedOrderData) return;
+            const order = completedOrderData;
+            
+            const receiptHtml = `
+                <div style="text-align:center;">
+                    <h3>🍕 SMART EAT RESTAURANT</h3>
+                    <p>CUSTOMER RECEIPT</p>
+                    <hr>
+                    <p><strong>Order #: ${order.id}</strong></p>
+                    <p><strong>Date:</strong> ${new Date().toLocaleString()}</p>
+                    <p><strong>Waiter:</strong> ${order.waiter}</p>
+                    <p><strong>Customer:</strong> ${order.customerName}</p>
+                    <hr>
+                    ${order.items.map(item => `
+                        <div style="display:flex; justify-content:space-between; margin:5px 0;">
+                            <span>${item.quantity}x ${item.name}</span>
+                            <span>KSh ${item.price * item.quantity}</span>
+                        </div>
+                        ${item.modifiers.length ? `<div style="font-size:10px; color:#666;">📌 ${item.modifiers.join(', ')}</div>` : ''}
+                    `).join('')}
+                    <hr>
+                    <div style="display:flex; justify-content:space-between;">
+                        <span>Subtotal:</span><span>KSh ${order.subtotal}</span>
+                    </div>
+                    ${order.containerFee ? `<div style="display:flex; justify-content:space-between;"><span>Container Fee:</span><span>KSh ${order.containerFee}</span></div>` : ''}
+                    ${order.deliveryFee ? `<div style="display:flex; justify-content:space-between;"><span>Delivery Fee:</span><span>KSh ${order.deliveryFee}</span></div>` : ''}
+                    <div style="display:flex; justify-content:space-between; font-weight:bold; margin-top:10px;">
+                        <span>TOTAL:</span><span>KSh ${order.total}</span>
+                    </div>
+                    <hr>
+                    <p>Thank you for dining with us!</p>
+                    <p>Please present this receipt at payment counter</p>
+                </div>
+            `;
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Customer Receipt - Order #${order.id}</title>
+                    <style>
+                        body { font-family: monospace; padding: 20px; max-width: 300px; margin: 0 auto; }
+                        hr { border-top: 1px dashed #000; }
+                    </style>
+                </head>
+                <body>${receiptHtml}<script>window.print(); window.close();<\/script></body>
+                </html>
+            `);
+            printWindow.document.close();
+            
+            // Save receipt HTML to order for reprint
+            const orderIndex = waiterOrders.findIndex(o => o.id === order.id);
+            if (orderIndex !== -1) {
+                waiterOrders[orderIndex].customerReceipt = receiptHtml;
+                saveWaiterOrders();
+            }
+            
+            showNotification(`Customer receipt printed for Order #${order.id}`);
+            // Do NOT close the modal - waiter can print multiple receipts
+        }
+        
+        function reprintCustomerReceipt() {
+            const orderId = currentViewingOrderId;
+            const order = waiterOrders.find(o => o.id === orderId);
+            if (!order) return;
+            
+            let receiptHtml = order.customerReceipt;
+            if (!receiptHtml) {
+                receiptHtml = `
+                    <div style="text-align:center;">
+                        <h3>🍕 SMART EAT RESTAURANT</h3>
+                        <p>CUSTOMER RECEIPT (REPRINT)</p>
+                        <hr>
+                        <p><strong>Order #: ${order.id}</strong></p>
+                        <p><strong>Date:</strong> ${new Date().toLocaleString()}</p>
+                        <p><strong>Waiter:</strong> ${order.waiter}</p>
+                        <p><strong>Customer:</strong> ${order.customerName}</p>
+                        <hr>
+                        ${order.items.map(item => `
+                            <div style="display:flex; justify-content:space-between; margin:5px 0;">
+                                <span>${item.quantity}x ${item.name}</span>
+                                <span>KSh ${item.price * item.quantity}</span>
+                            </div>
+                            ${item.modifiers.length ? `<div style="font-size:10px; color:#666;">📌 ${item.modifiers.join(', ')}</div>` : ''}
+                        `).join('')}
+                        <hr>
+                        <div style="display:flex; justify-content:space-between;">
+                            <span>Subtotal:</span><span>KSh ${order.subtotal}</span>
+                        </div>
+                        ${order.containerFee ? `<div style="display:flex; justify-content:space-between;"><span>Container Fee:</span><span>KSh ${order.containerFee}</span></div>` : ''}
+                        ${order.deliveryFee ? `<div style="display:flex; justify-content:space-between;"><span>Delivery Fee:</span><span>KSh ${order.deliveryFee}</span></div>` : ''}
+                        <div style="display:flex; justify-content:space-between; font-weight:bold; margin-top:10px;">
+                            <span>TOTAL:</span><span>KSh ${order.total}</span>
+                        </div>
+                        <hr>
+                        <p>Thank you for dining with us!</p>
+                        <p style="font-size:10px;">REPRINTED RECEIPT</p>
+                    </div>
+                `;
+            }
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Customer Receipt (Reprint) - Order #${order.id}</title>
+                    <style>
+                        body { font-family: monospace; padding: 20px; max-width: 300px; margin: 0 auto; }
+                        hr { border-top: 1px dashed #000; }
+                    </style>
+                </head>
+                <body>${receiptHtml}<script>window.print(); window.close();<\/script></body>
+                </html>
+            `);
+            printWindow.document.close();
+            showNotification(`Customer receipt reprinted for Order #${order.id}`);
+        }
+        
+        let currentViewingOrderId = null;
+        
+        function viewOrderDetails(orderId) {
+            currentViewingOrderId = orderId;
+            const order = waiterOrders.find(o => o.id === orderId);
+            if (!order) return;
+            
+            const itemsHtml = order.items.map(item => `
+                <div style="margin:8px 0; padding:8px; background:#f7fafc; border-radius:8px;">
+                    <div style="display:flex; justify-content:space-between;">
+                        <span>${item.quantity}x ${item.name}</span>
+                        <span>KSh ${item.price * item.quantity}</span>
+                    </div>
+                    ${item.modifiers.length ? `<div style="font-size:11px; color:#8b5cf6;">${item.modifiers.join(', ')}</div>` : ''}
+                    ${item.notes ? `<div style="font-size:11px; color:#f59e0b;">${item.notes}</div>` : ''}
+                </div>
+            `).join('');
+            
+            document.getElementById('orderDetailsContent').innerHTML = `
+                <p><strong>Order #${order.id}</strong></p>
+                <p><strong>Status:</strong> ${order.status === 'pending_payment' ? 'Pending Payment' : order.status === 'paid' ? 'Paid' : order.status}</p>
+                <p><strong>Waiter:</strong> ${order.waiter}</p>
+                <p><strong>Type:</strong> ${order.type}</p>
+                <p><strong>Customer:</strong> ${order.customerName}</p>
+                <p><strong>Phone:</strong> ${order.customerPhone || '-'}</p>
+                <p><strong>Time:</strong> ${new Date(order.createdAt).toLocaleString()}</p>
+                <hr>
+                <div class="items-list">${itemsHtml}</div>
+                <hr>
+                <div style="display:flex; justify-content:space-between;">
+                    <span>Subtotal:</span><span>KSh ${order.subtotal}</span>
+                </div>
+                ${order.containerFee ? `<div style="display:flex; justify-content:space-between;"><span>Container Fee:</span><span>KSh ${order.containerFee}</span></div>` : ''}
+                ${order.deliveryFee ? `<div style="display:flex; justify-content:space-between;"><span>Delivery Fee:</span><span>KSh ${order.deliveryFee}</span></div>` : ''}
+                <div style="display:flex; justify-content:space-between; font-weight:bold; margin-top:10px;">
+                    <span>TOTAL:</span><span>KSh ${order.total}</span>
+                </div>
+                ${order.status === 'paid' ? `<div style="margin-top:10px;"><strong>Paid on:</strong> ${new Date(order.paidAt).toLocaleString()}<br><strong>Paid to Cashier:</strong> ${order.paidBy}</div>` : ''}
+            `;
+            document.getElementById('orderDetailsModal').style.display = 'flex';
+        }
+        
+        function sortOrders(type) {
+            currentSort = type;
+            document.querySelectorAll('.sort-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            renderMyOrders();
+        }
+        
+        function renderMyOrders() {
+            let filtered = [...waiterOrders];
+            if (currentSort !== 'all') filtered = waiterOrders.filter(o => o.type === currentSort);
+            const container = document.getElementById('myOrdersList');
+            if (filtered.length === 0) { container.innerHTML = '<div style="text-align:center; padding:30px;">No orders yet</div>'; return; }
+            container.innerHTML = filtered.map(order => `
+                <div class="order-history-card">
+                    <div><strong>Order #${order.id}</strong><br><small>${order.type} | ${order.customerName} | KSh ${order.total}</small><br><small>Status: ${order.status === 'pending_payment' ? 'Pending' : order.status === 'paid' ? 'Paid' : order.status}</small></div>
+                    <div>
+                        <button class="view-btn" onclick="viewOrderDetails(${order.id})">View</button>
+                        <button class="reprint-btn" onclick="reprintCustomerReceiptFromList(${order.id})">🖨️ Reprint</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function reprintCustomerReceiptFromList(orderId) {
+            const order = waiterOrders.find(o => o.id === orderId);
+            if (!order) return;
+            
+            let receiptHtml = order.customerReceipt;
+            if (!receiptHtml) {
+                receiptHtml = `
+                    <div style="text-align:center;">
+                        <h3>🍕 SMART EAT RESTAURANT</h3>
+                        <p>CUSTOMER RECEIPT (REPRINT)</p>
+                        <hr>
+                        <p><strong>Order #: ${order.id}</strong></p>
+                        <p><strong>Date:</strong> ${new Date().toLocaleString()}</p>
+                        <p><strong>Waiter:</strong> ${order.waiter}</p>
+                        <p><strong>Customer:</strong> ${order.customerName}</p>
+                        <hr>
+                        ${order.items.map(item => `
+                            <div style="display:flex; justify-content:space-between; margin:5px 0;">
+                                <span>${item.quantity}x ${item.name}</span>
+                                <span>KSh ${item.price * item.quantity}</span>
+                            </div>
+                            ${item.modifiers.length ? `<div style="font-size:10px; color:#666;">📌 ${item.modifiers.join(', ')}</div>` : ''}
+                        `).join('')}
+                        <hr>
+                        <div style="display:flex; justify-content:space-between;">
+                            <span>Subtotal:</span><span>KSh ${order.subtotal}</span>
+                        </div>
+                        ${order.containerFee ? `<div style="display:flex; justify-content:space-between;"><span>Container Fee:</span><span>KSh ${order.containerFee}</span></div>` : ''}
+                        ${order.deliveryFee ? `<div style="display:flex; justify-content:space-between;"><span>Delivery Fee:</span><span>KSh ${order.deliveryFee}</span></div>` : ''}
+                        <div style="display:flex; justify-content:space-between; font-weight:bold; margin-top:10px;">
+                            <span>TOTAL:</span><span>KSh ${order.total}</span>
+                        </div>
+                        <hr>
+                        <p>Thank you for dining with us!</p>
+                        <p>Please present this receipt at payment counter</p>
+                    </div>
+                `;
+            }
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Customer Receipt - Order #${order.id}</title>
+                    <style>
+                        body { font-family: monospace; padding: 20px; max-width: 300px; margin: 0 auto; }
+                        hr { border-top: 1px dashed #000; }
+                    </style>
+                </head>
+                <body>${receiptHtml}<script>window.print(); window.close();<\/script></body>
+                </html>
+            `);
+            printWindow.document.close();
+            showNotification(`Customer receipt reprinted for Order #${order.id}`);
+        }
+        
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        function showNotification(msg) { const n = document.getElementById('notification'); n.innerHTML = `<div class="notification">${msg}</div>`; setTimeout(() => n.innerHTML = '', 3000); }
+        
+        renderMenu();
+    </script>
+</body>
+</html>

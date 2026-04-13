@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Cashier POS - Smart Eat</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f0f2f5;
+            padding: 20px;
+        }
+        .app { max-width: 1600px; margin: 0 auto; }
+        
+        /* Login */
+        .login-container {
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 450px;
+            margin: 60px auto;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        .login-container h2 { font-size: 24px; margin-bottom: 25px; color: #1e293b; }
+        .login-container select, .login-container input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .pin-input { text-align: center; letter-spacing: 8px; font-size: 18px; }
+        .login-btn {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 15px;
+        }
+        .error { color: #dc2626; margin-top: 10px; font-size: 13px; }
+        
+        /* Shift Popup */
+        .shift-popup {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        .shift-popup-content {
+            background: white;
+            border-radius: 20px;
+            padding: 35px;
+            text-align: center;
+            width: 400px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+        .shift-popup-content h3 { margin-bottom: 20px; color: #1e293b; font-size: 24px; }
+        .shift-popup-content p { margin-bottom: 25px; color: #64748b; }
+        .shift-popup-content button {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            margin: 8px;
+        }
+        .shift-popup-content .danger-btn { background: #ef4444; }
+        .shift-popup-content .secondary-btn { background: #64748b; }
+        
+        /* Header */
+        .header {
+            background: white;
+            border-radius: 12px;
+            padding: 15px 25px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .shift-status {
+            background: #e0e7ff;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+        .shift-status.active { background: #d1fae5; color: #065f46; }
+        .logout-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        /* Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+        }
+        .stat-number { font-size: 22px; font-weight: bold; color: #3b82f6; }
+        .stat-label { font-size: 11px; color: #64748b; margin-top: 5px; }
+        
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            background: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .tab-btn.active { background: #3b82f6; color: white; }
+        
+        /* Waiters Grid */
+        .waiters-grid {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .waiter-card {
+            background: white;
+            border-radius: 12px;
+            padding: 12px 20px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+        }
+        .waiter-card.active {
+            background: #3b82f6;
+            color: white;
+        }
+        .waiter-card .badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #ef4444;
+            color: white;
+            border-radius: 20px;
+            padding: 2px 8px;
+            font-size: 11px;
+        }
+        
+        /* Main Layout */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 450px;
+            gap: 20px;
+        }
+        
+        /* Orders Panel */
+        .orders-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .filters-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .search-input, .filter-select, .date-input {
+            padding: 10px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+        }
+        .search-input { flex: 2; }
+        
+        .orders-container {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        .date-separator {
+            background: #dbeafe;
+            padding: 10px 15px;
+            margin: 15px 0 10px 0;
+            font-weight: bold;
+            font-size: 14px;
+            color: #1e40af;
+            border-radius: 8px;
+            border-left: 4px solid #3b82f6;
+        }
+        .order-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 8px;
+            background: #f8fafc;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+        .order-row:hover { background: #f1f5f9; }
+        .order-row.selected { background: #e0e7ff; border-left-color: #3b82f6; }
+        .order-info { flex: 1; cursor: pointer; }
+        .order-id { font-weight: bold; font-size: 14px; }
+        .order-customer { font-size: 12px; color: #64748b; }
+        .order-amount { font-weight: bold; font-size: 14px; }
+        .reprint-btn {
+            background: #8b5cf6;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 11px;
+            margin-left: 10px;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+        .status-pending { background: #fef3c7; color: #d97706; }
+        .status-paid { background: #d1fae5; color: #065f46; }
+        .status-partial { background: #fed7aa; color: #c2410c; }
+        .status-voided { background: #fee2e2; color: #dc2626; }
+        
+        /* Payment Panel */
+        .payment-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            position: sticky;
+            top: 20px;
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+        }
+        .order-summary {
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .items-list {
+            max-height: 200px;
+            overflow-y: auto;
+            margin: 10px 0;
+        }
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-size: 13px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .payment-methods {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        .method-btn {
+            flex: 1;
+            padding: 12px;
+            background: #f1f5f9;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            font-weight: 500;
+        }
+        .method-btn.selected { border-color: #3b82f6; background: #eff6ff; }
+        .amount-input {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            margin: 10px 0;
+            font-size: 18px;
+            text-align: center;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        .pay-btn {
+            flex: 1;
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .void-btn { background: #ef4444; }
+        .split-btn { background: #8b5cf6; }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            width: 480px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .reason-list { margin: 15px 0; }
+        .reason-option {
+            padding: 10px;
+            margin: 5px 0;
+            background: #f1f5f9;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .reason-option.selected { background: #3b82f6; color: white; }
+        .split-person-row {
+            display: flex;
+            gap: 10px;
+            margin: 8px 0;
+            align-items: center;
+        }
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #1e293b;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            z-index: 1000;
+        }
+        .summary-card {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .print-summary-btn {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        .receipt-content {
+            font-family: monospace;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- Login -->
+        <div id="loginScreen" class="login-container">
+            <h2>💰 Cashier Login</h2>
+            <select id="cashierSelect">
+                <option value="">Select Cashier</option>
+                <option value="John Cashier">John Cashier (PIN: 5555)</option>
+                <option value="Mary Cashier">Mary Cashier (PIN: 6666)</option>
+                <option value="Peter Cashier">Peter Cashier (PIN: 7777)</option>
+            </select>
+            <input type="password" id="pinInput" class="pin-input" placeholder="PIN" maxlength="4">
+            <button class="login-btn" onclick="login()">Login →</button>
+            <div id="loginError" class="error"></div>
+        </div>
+
+        <!-- Main App -->
+        <div id="mainApp" style="display:none;">
+            <div class="header">
+                <h2>💰 Cashier POS</h2>
+                <div>
+                    <span class="cashier-info" id="cashierNameDisplay"></span>
+                    <span id="shiftStatusDisplay" class="shift-status">⭕ No Active Shift</span>
+                    <button class="logout-btn" onclick="showLogoutOptions()">Logout</button>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-number" id="shiftBalance">KSh 0</div><div class="stat-label">Shift Balance</div></div>
+                <div class="stat-card"><div class="stat-number" id="pendingCount">0</div><div class="stat-label">Pending</div></div>
+                <div class="stat-card"><div class="stat-number" id="todaySales">KSh 0</div><div class="stat-label">Today's Sales</div></div>
+                <div class="stat-card"><div class="stat-number" id="voidCount">0</div><div class="stat-label">Voids Today</div></div>
+            </div>
+
+            <!-- Waiters Tabs -->
+            <div class="waiters-grid" id="waitersGrid"></div>
+
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('pending')">📋 Pending Orders</button>
+                <button class="tab-btn" onclick="switchTab('paid')">✅ Paid Orders</button>
+                <button class="tab-btn" onclick="switchTab('voided')">⚠️ Voided Orders</button>
+                <button class="tab-btn" onclick="switchTab('summary')">📊 Shift Summary</button>
+            </div>
+
+            <!-- Main Layout -->
+            <div class="main-layout">
+                <div class="orders-panel">
+                    <div class="filters-row">
+                        <input type="text" id="searchInput" class="search-input" placeholder="Search by Order # or Customer..." onkeyup="filterOrders()">
+                        <input type="date" id="dateFilter" class="date-input" onchange="filterOrders()">
+                    </div>
+                    <div class="orders-container" id="ordersContainer"></div>
+                </div>
+                <div id="paymentPanel" class="payment-panel" style="display:none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Start Shift Popup -->
+    <div id="startShiftPopup" class="shift-popup" style="display:none;">
+        <div class="shift-popup-content">
+            <h3>🕐 Start Your Shift</h3>
+            <p id="startShiftCashier"></p>
+            <button onclick="startShift()">Start Shift →</button>
+        </div>
+    </div>
+
+    <!-- Continue Shift Popup -->
+    <div id="continueShiftPopup" class="shift-popup" style="display:none;">
+        <div class="shift-popup-content">
+            <h3>🔄 Continue Previous Shift?</h3>
+            <p id="continueShiftInfo"></p>
+            <button onclick="continueShift()">Continue Shift</button>
+            <button onclick="endShiftAndStartNew()" class="danger-btn">End Shift & Start New</button>
+        </div>
+    </div>
+
+    <!-- Logout Options Popup -->
+    <div id="logoutOptionsPopup" class="shift-popup" style="display:none;">
+        <div class="shift-popup-content">
+            <h3>🚪 Logout Options</h3>
+            <p>How would you like to proceed?</p>
+            <button onclick="logoutWithEndShift()">🔚 End Shift & Logout</button>
+            <button onclick="logoutWithoutEndShift()" class="secondary-btn">📝 Logout (Keep Shift Active)</button>
+            <button onclick="closeLogoutPopup()" style="background:#64748b;">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div id="paymentModal" class="modal">
+        <div class="modal-content">
+            <h3 id="paymentModalTitle">💰 Process Payment</h3>
+            <p id="paymentModalInfo"></p>
+            <input type="number" id="paymentAmount" class="amount-input" placeholder="Enter amount" step="1" oninput="calculateChange()">
+            <div id="changeDisplay" style="text-align:center; font-size:14px; color:#64748b; margin-top:5px;"></div>
+            <div class="payment-methods">
+                <div class="method-btn" onclick="selectModalMethod('cash')">💵 Cash</div>
+                <div class="method-btn" onclick="selectModalMethod('mpesa')">📱 M-Pesa</div>
+                <div class="method-btn" onclick="selectModalMethod('card')">💳 Card</div>
+            </div>
+            <div id="modalMpesaSection" style="display:none;">
+                <input type="text" id="modalMpesaNumber" placeholder="Phone Number / Customer Name" class="amount-input">
+                <input type="text" id="modalMpesaRef" placeholder="Transaction Ref (optional)" class="amount-input">
+            </div>
+            <div class="action-buttons" style="margin-top:15px;">
+                <button onclick="confirmModalPayment()" class="pay-btn">Confirm Payment</button>
+                <button onclick="closeModal('paymentModal')" style="background:#64748b; color:white; padding:12px; border:none; border-radius:8px;">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Split Modal -->
+    <div id="splitModal" class="modal">
+        <div class="modal-content">
+            <h3>💰 Split Bill</h3>
+            <div id="splitPersonsList"></div>
+            <button onclick="addSplitPerson()" style="margin-top:10px; background:#8b5cf6; color:white; padding:10px; border:none; border-radius:8px;">+ Add Person</button>
+            <div id="splitTotalDisplay" style="margin:15px 0; padding:10px; background:#f8fafc; border-radius:8px;"></div>
+            <div class="action-buttons" style="margin-top:15px;">
+                <button onclick="applySplit()" class="pay-btn">Apply Split</button>
+                <button onclick="closeModal('splitModal')" style="background:#64748b; color:white; padding:12px; border:none; border-radius:8px;">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Void Modal -->
+    <div id="voidModal" class="modal">
+        <div class="modal-content">
+            <h3>⚠️ Void Order</h3>
+            <label>Reason:</label>
+            <div class="reason-list" id="reasonList"></div>
+            <input type="text" id="otherReason" placeholder="Specify reason" style="display:none; width:100%; padding:10px; margin:10px 0; border:1px solid #e2e8f0; border-radius:8px;">
+            <label>Manager PIN:</label>
+            <input type="password" id="managerPin" placeholder="Enter manager PIN" class="amount-input">
+            <button onclick="confirmVoid()" style="background:#ef4444; color:white; padding:12px; border:none; border-radius:8px; width:100%;">Confirm Void</button>
+            <button onclick="closeModal('voidModal')" style="margin-top:8px; padding:10px; width:100%;">Cancel</button>
+        </div>
+    </div>
+
+    <!-- View Order Modal (for paid/voided) -->
+    <div id="viewOrderModal" class="modal">
+        <div class="modal-content">
+            <h3>📋 Order Details</h3>
+            <div id="viewOrderContent"></div>
+            <button onclick="closeModal('viewOrderModal')" style="margin-top:15px; padding:12px; width:100%;">Close</button>
+        </div>
+    </div>
+
+    <!-- Receipt Modal -->
+    <div id="receiptModal" class="modal">
+        <div class="modal-content" style="width: 420px;">
+            <h3>🧾 Payment Receipt</h3>
+            <div id="receiptContent" class="receipt-content" style="background:#f8fafc; padding:20px; border-radius:10px;"></div>
+            <div class="action-buttons" style="margin-top:15px;">
+                <button onclick="printReceipt()" class="pay-btn" style="background:#3b82f6;">🖨️ Print</button>
+                <button onclick="closeModal('receiptModal')" style="background:#64748b; color:white; padding:12px; border:none; border-radius:8px;">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="notification"></div>
+
+    <script>
+        let currentCashier = null;
+        let currentShift = null;
+        let allOrders = [];
+        let selectedOrder = null;
+        let selectedWaiter = null;
+        let currentTab = "pending";
+        let shiftTransactions = [];
+        let isProcessing = false;
+        let modalOrder = null;
+        let modalCallback = null;
+        let modalMethod = "cash";
+        let splitPersons = [];
+        
+        const cashiers = { "John Cashier": "5555", "Mary Cashier": "6666", "Peter Cashier": "7777" };
+        const MANAGER_PIN = "9999";
+        
+        // Enter key handler for login
+        document.getElementById('pinInput').addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                login();
+            }
+        });
+        
+        // Also add enter key for cashier select (optional)
+        document.getElementById('cashierSelect').addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                document.getElementById('pinInput').focus();
+            }
+        });
+        
+        // Load data
+        function loadOrders() {
+            const pending = JSON.parse(localStorage.getItem('pending_orders') || '[]');
+            const completed = JSON.parse(localStorage.getItem('completed_orders') || '[]');
+            const voided = JSON.parse(localStorage.getItem('voided_orders') || '[]');
+            allOrders = [...pending, ...completed, ...voided];
+            renderStats();
+            renderWaiters();
+            filterOrders();
+        }
+        
+        function saveOrders() {
+            const pending = allOrders.filter(o => o.status === 'pending_payment' || o.status === 'partial');
+            const completed = allOrders.filter(o => o.status === 'paid');
+            const voided = allOrders.filter(o => o.status === 'voided');
+            localStorage.setItem('pending_orders', JSON.stringify(pending));
+            localStorage.setItem('completed_orders', JSON.stringify(completed));
+            localStorage.setItem('voided_orders', JSON.stringify(voided));
+        }
+        
+        function renderStats() {
+            const today = new Date().toISOString().split('T')[0];
+            const todaySales = allOrders.filter(o => o.status === 'paid' && o.paidAt?.startsWith(today)).reduce((s, o) => s + o.total, 0);
+            const pending = allOrders.filter(o => o.status === 'pending_payment' || o.status === 'partial').length;
+            const voided = allOrders.filter(o => o.status === 'voided' && o.voidedAt?.startsWith(today)).length;
+            document.getElementById('todaySales').innerText = `KSh ${todaySales}`;
+            document.getElementById('pendingCount').innerText = pending;
+            document.getElementById('voidCount').innerText = voided;
+            
+            if (currentShift) {
+                const shiftSales = shiftTransactions.filter(t => t.type === 'payment' || t.type === 'partial').reduce((s, t) => s + t.amount, 0);
+                document.getElementById('shiftBalance').innerText = `KSh ${shiftSales}`;
+                if (currentShift) currentShift.balance = shiftSales;
+                localStorage.setItem(`shift_${currentCashier}`, JSON.stringify(currentShift));
+            }
+        }
+        
+        function renderWaiters() {
+            const pendingOrders = allOrders.filter(o => o.status === 'pending_payment' || o.status === 'partial');
+            const waiterMap = new Map();
+            pendingOrders.forEach(order => {
+                const waiter = order.waiter || 'Unknown';
+                waiterMap.set(waiter, (waiterMap.get(waiter) || 0) + 1);
+            });
+            
+            const container = document.getElementById('waitersGrid');
+            container.innerHTML = '<div class="waiter-card" onclick="selectWaiter(null)">📋 All Waiters</div>';
+            for (let [waiter, count] of waiterMap) {
+                container.innerHTML += `<div class="waiter-card ${selectedWaiter === waiter ? 'active' : ''}" onclick="selectWaiter('${waiter}')">👨‍🍳 ${waiter} <span class="badge">${count}</span></div>`;
+            }
+        }
+        
+        function selectWaiter(waiter) {
+            selectedWaiter = waiter;
+            renderWaiters();
+            filterOrders();
+        }
+        
+        function filterOrders() {
+            let filtered = [...allOrders];
+            
+            if (currentTab === 'pending') filtered = filtered.filter(o => o.status === 'pending_payment' || o.status === 'partial');
+            else if (currentTab === 'paid') filtered = filtered.filter(o => o.status === 'paid');
+            else if (currentTab === 'voided') filtered = filtered.filter(o => o.status === 'voided');
+            else if (currentTab === 'summary') {
+                renderShiftSummary();
+                return;
+            }
+            
+            if (selectedWaiter) filtered = filtered.filter(o => o.waiter === selectedWaiter);
+            
+            const searchTerm = document.getElementById('searchInput')?.value.toLowerCase() || '';
+            if (searchTerm) filtered = filtered.filter(o => o.id.toString().includes(searchTerm) || o.customerName.toLowerCase().includes(searchTerm));
+            
+            const dateFilter = document.getElementById('dateFilter')?.value || '';
+            if (dateFilter) filtered = filtered.filter(o => o.createdAt?.startsWith(dateFilter));
+            
+            renderOrdersByDate(filtered);
+        }
+        
+        function renderOrdersByDate(orders) {
+            const container = document.getElementById('ordersContainer');
+            if (orders.length === 0) {
+                container.innerHTML = '<div style="text-align:center; padding:40px;">No orders found</div>';
+                return;
+            }
+            
+            const grouped = {};
+            orders.forEach(order => {
+                const date = order.createdAt?.split('T')[0] || new Date(order.createdAt).toISOString().split('T')[0];
+                if (!grouped[date]) grouped[date] = [];
+                grouped[date].push(order);
+            });
+            
+            let html = '';
+            for (let date of Object.keys(grouped).sort().reverse()) {
+                html += `<div class="date-separator">📅 ${new Date(date).toLocaleDateString('en-KE', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</div>`;
+                grouped[date].forEach(order => {
+                    const dueAmount = order.status === 'paid' ? 0 : (order.total - (order.amountPaid || 0));
+                    const isSelectable = order.status === 'pending_payment' || order.status === 'partial';
+                    html += `
+                        <div class="order-row ${selectedOrder?.id === order.id ? 'selected' : ''} ${order.status === 'paid' ? 'paid' : ''}">
+                            <div class="order-info" onclick="${isSelectable ? `selectOrder(${order.id})` : `viewOrderDetails(${order.id})`}">
+                                <div class="order-id">#${order.id} - ${order.customerName}</div>
+                                <div class="order-customer">👨‍🍳 ${order.waiter || '-'} | ${order.type}</div>
+                            </div>
+                            <div>
+                                <div class="order-amount">KSh ${order.total}</div>
+                                ${dueAmount > 0 ? `<div style="font-size:11px; color:#f59e0b;">Due: KSh ${dueAmount}</div>` : ''}
+                                <span class="status-badge status-${order.status === 'partial' ? 'partial' : order.status}">${order.status === 'pending_payment' ? 'Pending' : order.status === 'partial' ? 'Partial' : order.status}</span>
+                                ${order.status === 'paid' ? `<button class="reprint-btn" onclick="event.stopPropagation(); reprintReceipt(${order.id})">🖨️ Reprint</button>` : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            container.innerHTML = html;
+        }
+        
+        function selectOrder(orderId) {
+            if (!currentShift) { showNotification("Please start your shift first"); return; }
+            if (isProcessing) { showNotification("Please wait..."); return; }
+            selectedOrder = allOrders.find(o => o.id === orderId);
+            if (selectedOrder.status === 'paid') { showNotification("Order already paid"); return; }
+            if (selectedOrder.status === 'voided') { showNotification("Order is voided"); return; }
+            displayPaymentPanel();
+            filterOrders();
+        }
+        
+        function viewOrderDetails(orderId) {
+            const order = allOrders.find(o => o.id === orderId);
+            if (!order) return;
+            
+            const itemsHtml = order.items.map(item => `
+                <div class="detail-row"><span>${item.quantity}x ${item.name}</span><span>KSh ${item.price * item.quantity}</span></div>
+                ${item.modifiers?.length ? `<div style="font-size:11px; margin-left:15px; color:#64748b;">📌 ${item.modifiers.join(', ')}</div>` : ''}
+            `).join('');
+            
+            let actionDetails = '';
+            if (order.status === 'paid') {
+                actionDetails = `
+                    <div class="detail-row"><span>💰 Processed by (Cashier):</span><span>${order.paidBy || 'Unknown'}</span></div>
+                    <div class="detail-row"><span>🕐 Payment Time:</span><span>${order.paidAt ? new Date(order.paidAt).toLocaleString() : 'N/A'}</span></div>
+                    <div class="detail-row"><span>💳 Payment Method:</span><span>${order.paymentDetails?.[0]?.method?.toUpperCase() || 'N/A'}</span></div>
+                `;
+                if (order.paymentDetails?.[0]?.method === 'mpesa' && order.mpesaDetails) {
+                    actionDetails += `<div class="detail-row"><span>📱 M-Pesa Ref:</span><span>${order.mpesaDetails.customerRef || 'N/A'}</span></div>`;
+                }
+                if (order.change) {
+                    actionDetails += `<div class="detail-row"><span>💰 Change Given:</span><span>KSh ${order.change}</span></div>`;
+                }
+            } else if (order.status === 'voided') {
+                actionDetails = `
+                    <div class="detail-row"><span>⚠️ Voided by (Cashier):</span><span>${order.voidedBy || 'Unknown'}</span></div>
+                    <div class="detail-row"><span>🕐 Void Time:</span><span>${order.voidedAt ? new Date(order.voidedAt).toLocaleString() : 'N/A'}</span></div>
+                    <div class="detail-row"><span>📝 Reason:</span><span>${order.voidReason || 'N/A'}</span></div>
+                `;
+            }
+            
+            const paymentHistory = order.paymentHistory ? order.paymentHistory.map(p => `
+                <div class="detail-row"><span>${new Date(p.timestamp).toLocaleTimeString()}</span><span>KSh ${p.amount} (${p.method})</span></div>
+            `).join('') : '';
+            
+            document.getElementById('viewOrderContent').innerHTML = `
+                <div style="margin-bottom:15px;">
+                    <h4>Order #${order.id}</h4>
+                    <div class="detail-row"><span>👤 Customer:</span><span>${order.customerName}</span></div>
+                    <div class="detail-row"><span>👨‍🍳 Waiter:</span><span>${order.waiter || '-'}</span></div>
+                    <div class="detail-row"><span>📦 Type:</span><span>${order.type === 'dine_in' ? 'Dine In' : order.type === 'takeaway' ? 'Takeaway' : 'Delivery'}</span></div>
+                    <div class="detail-row"><span>📅 Date:</span><span>${new Date(order.createdAt).toLocaleString()}</span></div>
+                    <div class="detail-row"><span>📊 Status:</span><span class="status-badge status-${order.status === 'partial' ? 'partial' : order.status}" style="display:inline-block;">${order.status === 'pending_payment' ? 'Pending' : order.status === 'partial' ? 'Partial' : order.status}</span></div>
+                </div>
+                <hr>
+                <h4>Items Ordered</h4>
+                ${itemsHtml}
+                <hr>
+                <div class="detail-row"><span>💰 Total:</span><strong>KSh ${order.total}</strong></div>
+                ${order.amountPaid ? `<div class="detail-row"><span>💵 Amount Paid:</span><span>KSh ${order.amountPaid}</span></div>` : ''}
+                ${order.total - (order.amountPaid || 0) > 0 ? `<div class="detail-row"><span>⚠️ Due Balance:</span><span style="color:#f59e0b;">KSh ${order.total - (order.amountPaid || 0)}</span></div>` : ''}
+                ${paymentHistory ? `<div><h4>Payment History</h4>${paymentHistory}</div>` : ''}
+                <hr>
+                ${actionDetails}
+            `;
+            document.getElementById('viewOrderModal').style.display = 'flex';
+        }
+        
+        function displayPaymentPanel() {
+            if (!selectedOrder) return;
+            const due = selectedOrder.total - (selectedOrder.amountPaid || 0);
+            const itemsHtml = selectedOrder.items.map(item => `
+                <div class="item-row"><span>${item.quantity}x ${item.name}</span><span>KSh ${item.price * item.quantity}</span></div>
+                ${item.modifiers?.length ? `<div style="font-size:11px; margin-left:15px;">📌 ${item.modifiers.join(', ')}</div>` : ''}
+            `).join('');
+            
+            document.getElementById('paymentPanel').innerHTML = `
+                <div class="order-summary">
+                    <h4>Order #${selectedOrder.id}</h4>
+                    <p><strong>Customer:</strong> ${selectedOrder.customerName}</p>
+                    <p><strong>Waiter:</strong> ${selectedOrder.waiter || '-'}</p>
+                    <p><strong>Total:</strong> KSh ${selectedOrder.total}</p>
+                    ${selectedOrder.amountPaid ? `<p><strong>Already Paid:</strong> KSh ${selectedOrder.amountPaid}</p>` : ''}
+                    <p><strong>Due Balance:</strong> KSh ${due}</p>
+                    <div class="items-list">${itemsHtml}</div>
+                </div>
+                <div class="action-buttons">
+                    <button class="pay-btn" onclick="openPaymentModal(${due})">💰 Make Payment</button>
+                    <button class="pay-btn split-btn" onclick="openSplitModal()">💰 Split Bill</button>
+                    <button class="pay-btn void-btn" onclick="openVoidModal()">⚠️ Void Order</button>
+                </div>
+            `;
+            document.getElementById('paymentPanel').style.display = 'block';
+        }
+        
+        function calculateChange() {
+            const amount = parseFloat(document.getElementById('paymentAmount').value) || 0;
+            const due = modalOrder ? (modalOrder.total - (modalOrder.amountPaid || 0)) : 0;
+            if (amount > due) {
+                const change = amount - due;
+                document.getElementById('changeDisplay').innerHTML = `💰 Change: KSh ${change.toFixed(2)}`;
+            } else if (amount < due) {
+                document.getElementById('changeDisplay').innerHTML = `⚠️ Short: KSh ${(due - amount).toFixed(2)} (Partial payment)`;
+            } else {
+                document.getElementById('changeDisplay').innerHTML = `✅ Exact amount`;
+            }
+        }
+        
+        function openPaymentModal(maxAmount) {
+            modalOrder = selectedOrder;
+            modalMethod = "cash";
+            const due = selectedOrder.total - (selectedOrder.amountPaid || 0);
+            document.getElementById('paymentModalTitle').innerHTML = '💰 Process Payment';
+            document.getElementById('paymentModalInfo').innerHTML = `Order #${selectedOrder.id}<br>Due: KSh ${due}<br><small>Enter amount (overpay = change, underpay = partial)</small>`;
+            document.getElementById('paymentAmount').value = due;
+            document.getElementById('paymentAmount').max = due * 2;
+            document.getElementById('changeDisplay').innerHTML = '';
+            document.getElementById('modalMpesaSection').style.display = 'none';
+            document.getElementById('paymentModal').style.display = 'flex';
+            
+            modalCallback = () => {
+                let amount = parseFloat(document.getElementById('paymentAmount').value);
+                if (isNaN(amount) || amount <= 0) { showNotification("Enter valid amount"); return false; }
+                
+                if (modalMethod === 'mpesa') {
+                    const phone = document.getElementById('modalMpesaNumber').value;
+                    if (!phone) { showNotification("Enter phone number or customer name"); return false; }
+                }
+                
+                processPayment(amount);
+                return true;
+            };
+        }
+        
+        function selectModalMethod(method) {
+            modalMethod = method;
+            document.querySelectorAll('#paymentModal .method-btn').forEach(btn => btn.classList.remove('selected'));
+            event.target.classList.add('selected');
+            document.getElementById('modalMpesaSection').style.display = method === 'mpesa' ? 'block' : 'none';
+        }
+        
+        function confirmModalPayment() {
+            if (modalCallback) modalCallback();
+        }
+        
+        function processPayment(amount) {
+            if (isProcessing) return;
+            isProcessing = true;
+            
+            const order = modalOrder;
+            const dueBefore = order.total - (order.amountPaid || 0);
+            let change = 0;
+            let paymentType = 'payment';
+            
+            if (!order.paymentHistory) order.paymentHistory = [];
+            
+            if (amount >= dueBefore) {
+                change = amount - dueBefore;
+                order.status = 'paid';
+                order.amountPaid = order.total;
+                order.paidAt = new Date().toISOString();
+                order.paidBy = currentCashier;
+                order.paymentDetails = [{ method: modalMethod, amount: dueBefore }];
+                order.change = change;
+                
+                order.paymentHistory.push({
+                    amount: dueBefore,
+                    method: modalMethod,
+                    timestamp: new Date().toISOString(),
+                    cashier: currentCashier,
+                    change: change,
+                    type: 'final'
+                });
+                
+                let message = `Payment of KSh ${dueBefore} received.`;
+                if (change > 0) message += ` Change: KSh ${change.toFixed(2)}`;
+                showNotification(message);
+                paymentType = 'payment';
+            } else {
+                order.status = 'partial';
+                order.amountPaid = (order.amountPaid || 0) + amount;
+                order.lastPaymentAt = new Date().toISOString();
+                order.lastPaymentBy = currentCashier;
+                
+                order.paymentHistory.push({
+                    amount: amount,
+                    method: modalMethod,
+                    timestamp: new Date().toISOString(),
+                    cashier: currentCashier,
+                    type: 'partial'
+                });
+                
+                showNotification(`Partial payment of KSh ${amount} recorded. Remaining due: KSh ${order.total - order.amountPaid}`);
+                paymentType = 'partial';
+            }
+            
+            if (modalMethod === 'mpesa') {
+                order.mpesaDetails = {
+                    customerRef: document.getElementById('modalMpesaNumber').value,
+                    transactionRef: document.getElementById('modalMpesaRef').value || 'N/A'
+                };
+            }
+            
+            shiftTransactions.push({ 
+                id: Date.now(), 
+                orderId: order.id, 
+                customer: order.customerName, 
+                waiter: order.waiter, 
+                amount: amount, 
+                method: modalMethod, 
+                type: paymentType, 
+                timestamp: new Date().toISOString(),
+                change: change
+            });
+            localStorage.setItem(`shift_transactions_${currentCashier}_${currentShift?.startTime}`, JSON.stringify(shiftTransactions));
+            
+            const index = allOrders.findIndex(o => o.id === order.id);
+            allOrders[index] = order;
+            saveOrders();
+            
+            generateReceipt(order, amount, change, modalMethod);
+            
+            renderStats();
+            renderWaiters();
+            filterOrders();
+            
+            closeModal('paymentModal');
+            document.getElementById('paymentPanel').style.display = 'none';
+            selectedOrder = null;
+            isProcessing = false;
+        }
+        
+        function generateReceipt(order, amountPaid, change, method) {
+            const dueBalance = order.total - order.amountPaid;
+            
+            let receiptHtml = `
+                <div style="text-align:center;">
+                    <h3>🍕 SMART EAT RESTAURANT</h3>
+                    <p>PAYMENT RECEIPT</p>
+                    <hr>
+                    <p><strong>Receipt #: ${order.id}-${Date.now()}</strong></p>
+                    <p><strong>Date:</strong> ${new Date().toLocaleString()}</p>
+                    <p><strong>Cashier:</strong> ${currentCashier}</p>
+                    <p><strong>Order #: ${order.id}</strong></p>
+                    <p><strong>Customer:</strong> ${order.customerName}</p>
+                    <p><strong>Waiter:</strong> ${order.waiter || '-'}</p>
+                    <hr>
+                    ${order.items.map(item => `
+                        <div style="display:flex; justify-content:space-between; margin:5px 0;">
+                            <span>${item.quantity}x ${item.name}</span>
+                            <span>KSh ${item.price * item.quantity}</span>
+                        </div>
+                        ${item.modifiers?.length ? `<div style="font-size:10px; color:#666;">📌 ${item.modifiers.join(', ')}</div>` : ''}
+                    `).join('')}
+                    <hr>
+                    <div style="display:flex; justify-content:space-between;">
+                        <span>Total Bill:</span><span>KSh ${order.total}</span>
+                    </div>
+            `;
+            
+            if (order.paymentHistory && order.paymentHistory.length > 0) {
+                receiptHtml += `<div style="margin-top:10px;"><strong>Payment Breakdown:</strong></div>`;
+                order.paymentHistory.forEach((p, idx) => {
+                    receiptHtml += `<div style="display:flex; justify-content:space-between; font-size:11px;">
+                        <span>Payment ${idx+1} (${p.method.toUpperCase()}):</span>
+                        <span>KSh ${p.amount}</span>
+                    </div>`;
+                });
+            }
+            
+            receiptHtml += `
+                    <div style="display:flex; justify-content:space-between; font-weight:bold; margin-top:10px;">
+                        <span>Total Paid:</span><span>KSh ${order.amountPaid}</span>
+                    </div>
+                    ${change > 0 ? `<div style="display:flex; justify-content:space-between;"><span>Change:</span><span>KSh ${change.toFixed(2)}</span></div>` : ''}
+                    ${dueBalance > 0 ? `<div style="display:flex; justify-content:space-between; color:#f59e0b;"><span>Due Balance:</span><span>KSh ${dueBalance}</span></div>` : ''}
+                    <div style="display:flex; justify-content:space-between;">
+                        <span>Payment Method:</span><span>${method.toUpperCase()}</span>
+                    </div>
+                    ${order.mpesaDetails ? `<div style="font-size:11px;">M-Pesa: ${order.mpesaDetails.customerRef}</div>` : ''}
+                    <hr>
+                    <p>Thank you for dining with us!</p>
+                    <p style="font-size:10px;">Powered by Smart Eat POS</p>
+                    ${dueBalance > 0 ? '<p style="font-size:10px; color:#f59e0b;">Partial Payment - Balance Due</p>' : ''}
+                </div>
+            `;
+            
+            document.getElementById('receiptContent').innerHTML = receiptHtml;
+            document.getElementById('receiptModal').style.display = 'flex';
+        }
+        
+        function reprintReceipt(orderId) {
+            const order = allOrders.find(o => o.id === orderId);
+            if (!order || order.status !== 'paid') {
+                showNotification("Receipt not available for this order");
+                return;
+            }
+            
+            const processingCashier = order.paidBy || 'Unknown';
+            
+            let receiptHtml = `
+                <div style="text-align:center;">
+                    <h3>🍕 SMART EAT RESTAURANT</h3>
+                    <p>PAYMENT RECEIPT (REPRINT)</p>
+                    <hr>
+                    <p><strong>Receipt #: ${order.id}-${Date.now()}</strong></p>
+                    <p><strong>Date:</strong> ${new Date().toLocaleString()}</p>
+                    <p><strong>Original Cashier:</strong> ${processingCashier}</p>
+                    <p><strong>Reprinted by:</strong> ${currentCashier}</p>
+                    <p><strong>Order #: ${order.id}</strong></p>
+                    <p><strong>Customer:</strong> ${order.customerName}</p>
+                    <p><strong>Waiter:</strong> ${order.waiter || '-'}</p>
+                    <hr>
+                    ${order.items.map(item => `
+                        <div style="display:flex; justify-content:space-between; margin:5px 0;">
+                            <span>${item.quantity}x ${item.name}</span>
+                            <span>KSh ${item.price * item.quantity}</span>
+                        </div>
+                        ${item.modifiers?.length ? `<div style="font-size:10px; color:#666;">📌 ${item.modifiers.join(', ')}</div>` : ''}
+                    `).join('')}
+                    <hr>
+                    <div style="display:flex; justify-content:space-between; font-weight:bold; margin-top:10px;">
+                        <span>TOTAL PAID:</span><span>KSh ${order.total}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between;">
+                        <span>Payment Method:</span><span>${order.paymentDetails?.[0]?.method?.toUpperCase() || 'N/A'}</span>
+                    </div>
+                    <hr>
+                    <p>Thank you for dining with us!</p>
+                    <p style="font-size:10px;">REPRINTED RECEIPT</p>
+                </div>
+            `;
+            
+            document.getElementById('receiptContent').innerHTML = receiptHtml;
+            document.getElementById('receiptModal').style.display = 'flex';
+        }
+        
+        function printReceipt() {
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Payment Receipt</title>
+                    <style>
+                        body { font-family: monospace; padding: 20px; max-width: 300px; margin: 0 auto; }
+                        .receipt { text-align: center; }
+                        hr { border-top: 1px dashed #000; }
+                    </style>
+                </head>
+                <body>
+                    <div class="receipt">
+                        ${document.getElementById('receiptContent').innerHTML}
+                    </div>
+                    <script>window.print(); window.close();<\/script>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            closeModal('receiptModal');
+        }
+        
+        function openSplitModal() {
+            if (!selectedOrder) return;
+            splitPersons = [{ amount: 0, method: 'cash' }];
+            renderSplitModal();
+            document.getElementById('splitModal').style.display = 'flex';
+        }
+        
+        function renderSplitModal() {
+            const due = selectedOrder.total - (selectedOrder.amountPaid || 0);
+            const container = document.getElementById('splitPersonsList');
+            container.innerHTML = splitPersons.map((p, idx) => `
+                <div class="split-person-row">
+                    <span style="width:70px;">Person ${idx+1}:</span>
+                    <input type="number" id="splitAmount${idx}" placeholder="Amount" value="${p.amount}" onchange="updateSplitAmount(${idx}, this.value)" style="flex:1; padding:8px; border:1px solid #e2e8f0; border-radius:6px;">
+                    <select onchange="updateSplitMethod(${idx}, this.value)" style="padding:8px; border:1px solid #e2e8f0; border-radius:6px;">
+                        <option value="cash" ${p.method === 'cash' ? 'selected' : ''}>Cash</option>
+                        <option value="mpesa" ${p.method === 'mpesa' ? 'selected' : ''}>M-Pesa</option>
+                        <option value="card" ${p.method === 'card' ? 'selected' : ''}>Card</option>
+                    </select>
+                    ${idx > 0 ? `<button onclick="removeSplitPerson(${idx})" style="background:#ef4444; color:white; padding:8px 12px; border:none; border-radius:6px;">X</button>` : ''}
+                </div>
+            `).join('');
+            const totalPaid = splitPersons.reduce((s, p) => s + p.amount, 0);
+            document.getElementById('splitTotalDisplay').innerHTML = `Total Due: KSh ${due} | Amount to Pay: KSh ${totalPaid} | Remaining: KSh ${due - totalPaid}`;
+        }
+        
+        function addSplitPerson() { splitPersons.push({ amount: 0, method: 'cash' }); renderSplitModal(); }
+        function updateSplitAmount(idx, value) { splitPersons[idx].amount = parseFloat(value) || 0; renderSplitModal(); }
+        function updateSplitMethod(idx, method) { splitPersons[idx].method = method; }
+        function removeSplitPerson(idx) { splitPersons.splice(idx, 1); renderSplitModal(); }
+        
+        function applySplit() {
+            const due = selectedOrder.total - (selectedOrder.amountPaid || 0);
+            const totalPaid = splitPersons.reduce((s, p) => s + p.amount, 0);
+            if (Math.abs(totalPaid - due) > 1) {
+                showNotification(`Total paid (KSh ${totalPaid}) doesn't match due (KSh ${due})`);
+                return;
+            }
+            
+            if (!selectedOrder.paymentHistory) selectedOrder.paymentHistory = [];
+            
+            selectedOrder.status = 'paid';
+            selectedOrder.amountPaid = selectedOrder.total;
+            selectedOrder.paidAt = new Date().toISOString();
+            selectedOrder.paidBy = currentCashier;
+            selectedOrder.paymentDetails = splitPersons;
+            
+            splitPersons.forEach(person => {
+                selectedOrder.paymentHistory.push({
+                    amount: person.amount,
+                    method: person.method,
+                    timestamp: new Date().toISOString(),
+                    cashier: currentCashier,
+                    type: 'split'
+                });
+                
+                shiftTransactions.push({ 
+                    id: Date.now(), 
+                    orderId: selectedOrder.id, 
+                    customer: selectedOrder.customerName, 
+                    waiter: selectedOrder.waiter, 
+                    amount: person.amount, 
+                    method: person.method, 
+                    type: 'payment', 
+                    timestamp: new Date().toISOString() 
+                });
+            });
+            
+            localStorage.setItem(`shift_transactions_${currentCashier}_${currentShift?.startTime}`, JSON.stringify(shiftTransactions));
+            
+            const index = allOrders.findIndex(o => o.id === selectedOrder.id);
+            allOrders[index] = selectedOrder;
+            saveOrders();
+            
+            let receiptHtml = `
+                <div style="text-align:center;">
+                    <h3>🍕 SMART EAT RESTAURANT</h3>
+                    <p>PAYMENT RECEIPT (SPLIT BILL)</p>
+                    <hr>
+                    <p><strong>Order #: ${selectedOrder.id}</strong></p>
+                    <p><strong>Customer:</strong> ${selectedOrder.customerName}</p>
+                    <p><strong>Date:</strong> ${new Date().toLocaleString()}</p>
+                    <p><strong>Cashier:</strong> ${currentCashier}</p>
+                    <hr>
+                    ${selectedOrder.items.map(item => `<div>${item.quantity}x ${item.name} - KSh ${item.price * item.quantity}</div>`).join('')}
+                    <hr>
+                    <div><strong>Total: KSh ${selectedOrder.total}</strong></div>
+                    <div style="margin-top:10px;"><strong>Split Payment Details:</strong></div>
+                    ${splitPersons.map((p, i) => `<div>Person ${i+1}: ${p.method.toUpperCase()} - KSh ${p.amount}</div>`).join('')}
+                    <hr>
+                    <p>Thank you!</p>
+                </div>
+            `;
+            document.getElementById('receiptContent').innerHTML = receiptHtml;
+            document.getElementById('receiptModal').style.display = 'flex';
+            
+            renderStats();
+            renderWaiters();
+            filterOrders();
+            closeModal('splitModal');
+            document.getElementById('paymentPanel').style.display = 'none';
+            selectedOrder = null;
+            showNotification(`Split payment processed`);
+        }
+        
+        function openVoidModal() {
+            if (!selectedOrder) return;
+            document.getElementById('reasonList').innerHTML = ['Customer changed mind', 'Wrong order placed', 'Item out of stock', 'Duplicate order', 'Other'].map(r => `<div class="reason-option" onclick="selectVoidReason(this, '${r}')">${r}</div>`).join('');
+            document.getElementById('otherReason').style.display = 'none';
+            document.getElementById('managerPin').value = '';
+            document.getElementById('voidModal').style.display = 'flex';
+        }
+        
+        function selectVoidReason(el, reason) {
+            document.querySelectorAll('.reason-option').forEach(opt => opt.classList.remove('selected'));
+            el.classList.add('selected');
+            document.getElementById('otherReason').style.display = reason === 'Other' ? 'block' : 'none';
+        }
+        
+        function confirmVoid() {
+            const selected = document.querySelector('.reason-option.selected');
+            if (!selected) { showNotification("Select reason"); return; }
+            let reason = selected.innerText;
+            if (reason === 'Other') reason = document.getElementById('otherReason').value;
+            if (!reason) { showNotification("Enter reason"); return; }
+            
+            const managerPin = document.getElementById('managerPin').value;
+            if (managerPin !== MANAGER_PIN) { showNotification("Invalid manager PIN"); return; }
+            
+            selectedOrder.status = 'voided';
+            selectedOrder.voidReason = reason;
+            selectedOrder.voidedBy = currentCashier;
+            selectedOrder.voidedAt = new Date().toISOString();
+            
+            shiftTransactions.push({ id: Date.now(), orderId: selectedOrder.id, amount: selectedOrder.total, type: 'void', reason: reason, timestamp: new Date().toISOString() });
+            localStorage.setItem(`shift_transactions_${currentCashier}_${currentShift?.startTime}`, JSON.stringify(shiftTransactions));
+            
+            const index = allOrders.findIndex(o => o.id === selectedOrder.id);
+            allOrders[index] = selectedOrder;
+            saveOrders();
+            
+            renderStats();
+            renderWaiters();
+            filterOrders();
+            closeModal('voidModal');
+            document.getElementById('paymentPanel').style.display = 'none';
+            selectedOrder = null;
+            showNotification(`Order voided`);
+        }
+        
+        function renderShiftSummary() {
+            if (!currentShift) {
+                document.getElementById('ordersContainer').innerHTML = '<div style="text-align:center; padding:40px;">No active shift. Please start a shift first.</div>';
+                return;
+            }
+            
+            const totalCollected = shiftTransactions.filter(t => t.type === 'payment' || t.type === 'partial').reduce((s, t) => s + t.amount, 0);
+            const totalVoids = shiftTransactions.filter(t => t.type === 'void').reduce((s, t) => s + t.amount, 0);
+            
+            let cashTotal = 0, mpesaTotal = 0, cardTotal = 0;
+            shiftTransactions.filter(t => t.type === 'payment' || t.type === 'partial').forEach(t => {
+                if (t.method === 'cash') cashTotal += t.amount;
+                else if (t.method === 'mpesa') mpesaTotal += t.amount;
+                else if (t.method === 'card') cardTotal += t.amount;
+            });
+            
+            const html = `
+                <div class="summary-card">
+                    <h4>Shift Information</h4>
+                    <div class="summary-row"><span>Cashier:</span><strong>${currentCashier}</strong></div>
+                    <div class="summary-row"><span>Shift Start:</span><span>${new Date(currentShift.startTime).toLocaleString()}</span></div>
+                    ${currentShift.endTime ? `<div class="summary-row"><span>Shift End:</span><span>${new Date(currentShift.endTime).toLocaleString()}</span></div>` : '<div class="summary-row"><span>Status:</span><span style="color:#10b981;">Active</span></div>'}
+                </div>
+                <div class="summary-card">
+                    <h4>Financial Summary</h4>
+                    <div class="summary-row"><span>Total Collected:</span><strong>KSh ${totalCollected}</strong></div>
+                    <div class="summary-row"><span>Total Voids:</span><span style="color:#dc2626;">KSh ${totalVoids}</span></div>
+                    <div class="summary-row"><span>Net Collection:</span><strong>KSh ${totalCollected - totalVoids}</strong></div>
+                </div>
+                <div class="summary-card">
+                    <h4>Payment Breakdown</h4>
+                    <div class="summary-row"><span>💵 Cash:</span><span>KSh ${cashTotal}</span></div>
+                    <div class="summary-row"><span>📱 M-Pesa:</span><span>KSh ${mpesaTotal}</span></div>
+                    <div class="summary-row"><span>💳 Card:</span><span>KSh ${cardTotal}</span></div>
+                </div>
+                <button class="print-summary-btn" onclick="printShiftSummary()">🖨️ Print / Download Shift Summary</button>
+            `;
+            document.getElementById('ordersContainer').innerHTML = html;
+        }
+        
+        function printShiftSummary() {
+            const totalCollected = shiftTransactions.filter(t => t.type === 'payment' || t.type === 'partial').reduce((s, t) => s + t.amount, 0);
+            const totalVoids = shiftTransactions.filter(t => t.type === 'void').reduce((s, t) => s + t.amount, 0);
+            let cashTotal = 0, mpesaTotal = 0, cardTotal = 0;
+            shiftTransactions.filter(t => t.type === 'payment' || t.type === 'partial').forEach(t => {
+                if (t.method === 'cash') cashTotal += t.amount;
+                else if (t.method === 'mpesa') mpesaTotal += t.amount;
+                else if (t.method === 'card') cardTotal += t.amount;
+            });
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Shift Summary - ${currentCashier}</title>
+                    <style>
+                        body { font-family: monospace; padding: 30px; max-width: 500px; margin: 0 auto; }
+                        .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; }
+                        .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dotted #ccc; }
+                        .total { font-weight: bold; margin-top: 15px; padding-top: 10px; border-top: 2px solid #000; }
+                        .footer { text-align: center; margin-top: 30px; font-size: 10px; }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h2>🍕 SMART EAT RESTAURANT</h2>
+                        <h3>SHIFT SUMMARY REPORT</h3>
+                    </div>
+                    <div class="row"><span>Cashier:</span><strong>${currentCashier}</strong></div>
+                    <div class="row"><span>Shift Start:</span><span>${new Date(currentShift.startTime).toLocaleString()}</span></div>
+                    ${currentShift.endTime ? `<div class="row"><span>Shift End:</span><span>${new Date(currentShift.endTime).toLocaleString()}</span></div>` : '<div class="row"><span>Status:</span><span>Active</span></div>'}
+                    <div class="total">
+                        <div class="row"><span>Total Collected:</span><span>KSh ${totalCollected}</span></div>
+                        <div class="row"><span>Total Voids:</span><span>KSh ${totalVoids}</span></div>
+                        <div class="row"><span>Net Collection:</span><strong>KSh ${totalCollected - totalVoids}</strong></div>
+                    </div>
+                    <div style="margin-top: 20px;">
+                        <h4>Payment Breakdown</h4>
+                        <div class="row"><span>💵 Cash:</span><span>KSh ${cashTotal}</span></div>
+                        <div class="row"><span>📱 M-Pesa:</span><span>KSh ${mpesaTotal}</span></div>
+                        <div class="row"><span>💳 Card:</span><span>KSh ${cardTotal}</span></div>
+                    </div>
+                    <div class="footer">
+                        <p>Generated on ${new Date().toLocaleString()}</p>
+                        <p>Powered by Smart Eat POS</p>
+                    </div>
+                    <script>window.print(); window.close();<\/script>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+        }
+        
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            if (tab === 'summary') {
+                renderShiftSummary();
+            } else {
+                filterOrders();
+            }
+        }
+        
+        // Shift Management
+        function startShift() {
+            currentShift = { startTime: new Date().toISOString(), cashier: currentCashier, balance: 0, endTime: null };
+            shiftTransactions = [];
+            localStorage.setItem(`shift_${currentCashier}`, JSON.stringify(currentShift));
+            document.getElementById('shiftStatusDisplay').innerHTML = '✅ Shift Active';
+            document.getElementById('shiftStatusDisplay').classList.add('active');
+            document.getElementById('startShiftPopup').style.display = 'none';
+            showNotification(`Shift started at ${new Date().toLocaleTimeString()}`);
+            renderStats();
+            loadOrders();
+        }
+        
+        function continueShift() {
+            document.getElementById('continueShiftPopup').style.display = 'none';
+            document.getElementById('shiftStatusDisplay').innerHTML = '✅ Shift Active';
+            document.getElementById('shiftStatusDisplay').classList.add('active');
+            showNotification(`Shift continued from ${new Date(currentShift.startTime).toLocaleTimeString()}`);
+            loadOrders();
+        }
+        
+        function endShiftAndStartNew() {
+            if (currentShift) {
+                currentShift.endTime = new Date().toISOString();
+                localStorage.setItem(`shift_${currentCashier}`, JSON.stringify(currentShift));
+            }
+            
+            currentShift = { startTime: new Date().toISOString(), cashier: currentCashier, balance: 0, endTime: null };
+            shiftTransactions = [];
+            localStorage.setItem(`shift_${currentCashier}`, JSON.stringify(currentShift));
+            document.getElementById('continueShiftPopup').style.display = 'none';
+            document.getElementById('shiftStatusDisplay').innerHTML = '✅ Shift Active';
+            document.getElementById('shiftStatusDisplay').classList.add('active');
+            showNotification(`New shift started at ${new Date().toLocaleTimeString()}`);
+            loadOrders();
+        }
+        
+        function showLogoutOptions() {
+            document.getElementById('logoutOptionsPopup').style.display = 'flex';
+        }
+        
+        function closeLogoutPopup() {
+            document.getElementById('logoutOptionsPopup').style.display = 'none';
+        }
+        
+        function logoutWithEndShift() {
+            if (currentShift && !currentShift.endTime) {
+                currentShift.endTime = new Date().toISOString();
+                localStorage.setItem(`shift_${currentCashier}`, JSON.stringify(currentShift));
+            }
+            closeLogoutPopup();
+            logout();
+        }
+        
+        function logoutWithoutEndShift() {
+            closeLogoutPopup();
+            logout();
+        }
+        
+        function login() {
+            const selectedName = document.getElementById('cashierSelect').value;
+            const pin = document.getElementById('pinInput').value;
+            if (!selectedName) { document.getElementById('loginError').innerText = "Select cashier"; return; }
+            if (cashiers[selectedName] !== pin) { document.getElementById('loginError').innerText = "Invalid PIN"; return; }
+            currentCashier = selectedName;
+            document.getElementById('cashierNameDisplay').innerHTML = `💰 ${currentCashier}`;
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            
+            const savedShift = localStorage.getItem(`shift_${currentCashier}`);
+            if (savedShift) {
+                currentShift = JSON.parse(savedShift);
+                if (currentShift && !currentShift.endTime) {
+                    const startTime = new Date(currentShift.startTime).toLocaleString();
+                    document.getElementById('continueShiftInfo').innerHTML = `You have an active shift from ${startTime}<br>Cashier: ${currentCashier}`;
+                    document.getElementById('continueShiftPopup').style.display = 'flex';
+                    
+                    const savedTransactions = localStorage.getItem(`shift_transactions_${currentCashier}_${currentShift.startTime}`);
+                    if (savedTransactions) shiftTransactions = JSON.parse(savedTransactions);
+                    else shiftTransactions = [];
+                    loadOrders();
+                    return;
+                }
+            }
+            
+            document.getElementById('startShiftCashier').innerHTML = `Cashier: ${currentCashier}`;
+            document.getElementById('startShiftPopup').style.display = 'flex';
+            loadOrders();
+        }
+        
+        function logout() {
+            currentCashier = null;
+            currentShift = null;
+            selectedOrder = null;
+            shiftTransactions = [];
+            document.getElementById('loginScreen').style.display = 'block';
+            document.getElementById('mainApp').style.display = 'none';
+            document.getElementById('cashierSelect').value = "";
+            document.getElementById('pinInput').value = "";
+            document.getElementById('shiftStatusDisplay').innerHTML = '⭕ No Active Shift';
+            document.getElementById('shiftStatusDisplay').classList.remove('active');
+        }
+        
+        function closeModal(modalId) { document.getElementById(modalId).style.display = 'none'; }
+        function showNotification(msg) {
+            const n = document.getElementById('notification');
+            n.innerHTML = `<div class="notification">${msg}</div>`;
+            setTimeout(() => n.innerHTML = '', 3000);
+        }
+    </script>
+</body>
+</html>

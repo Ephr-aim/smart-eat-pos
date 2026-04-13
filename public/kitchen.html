@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Kitchen Display - Smart Eat</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #1a1a2e;
+            padding: 20px;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            padding: 20px 30px;
+            margin-bottom: 25px;
+            color: white;
+        }
+        .header h1 { font-size: 28px; }
+        .stats {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .stat {
+            background: white;
+            border-radius: 15px;
+            padding: 15px 25px;
+            text-align: center;
+        }
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #764ba2;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #718096;
+        }
+        .orders-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+        }
+        .order-card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            border-left: 6px solid #764ba2;
+            margin-bottom: 15px;
+        }
+        .order-card.pending { border-left-color: #f59e0b; background: #fffbeb; }
+        .order-card.cooking { border-left-color: #3b82f6; background: #eff6ff; }
+        .order-card.ready { border-left-color: #10b981; background: #ecfdf5; }
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+        .order-number { font-size: 20px; font-weight: bold; color: #764ba2; }
+        .customer-name {
+            background: #f3e8ff;
+            padding: 5px 10px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+        .item {
+            padding: 8px 0;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        .status-pending { background: #fed7aa; color: #c2410c; }
+        .status-cooking { background: #bfdbfe; color: #1e40af; }
+        .status-ready { background: #d1fae5; color: #065f46; }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        .btn-cook { background: #f59e0b; color: white; }
+        .btn-ready { background: #10b981; color: white; }
+        .btn-complete { background: #764ba2; color: white; }
+        .refresh-btn {
+            background: #764ba2;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🔥 Kitchen Display System</h1>
+        <p>Real-time orders • Cooking status • Ready for pickup</p>
+    </div>
+
+    <button class="refresh-btn" onclick="loadOrders()">🔄 Refresh Orders</button>
+
+    <div class="stats">
+        <div class="stat">
+            <div class="stat-number" id="pendingCount">0</div>
+            <div class="stat-label">Pending</div>
+        </div>
+        <div class="stat">
+            <div class="stat-number" id="cookingCount">0</div>
+            <div class="stat-label">Cooking</div>
+        </div>
+        <div class="stat">
+            <div class="stat-number" id="readyCount">0</div>
+            <div class="stat-label">Ready</div>
+        </div>
+    </div>
+
+    <div id="orders" class="orders-grid"></div>
+
+    <script>
+        async function loadOrders() {
+            try {
+                const res = await fetch('/api/orders');
+                const orders = await res.json();
+                
+                const pending = orders.filter(o => o.status === 'pending').length;
+                const cooking = orders.filter(o => o.status === 'cooking').length;
+                const ready = orders.filter(o => o.status === 'ready').length;
+                
+                document.getElementById('pendingCount').innerText = pending;
+                document.getElementById('cookingCount').innerText = cooking;
+                document.getElementById('readyCount').innerText = ready;
+                
+                const activeOrders = orders.filter(o => o.status !== 'paid');
+                const container = document.getElementById('orders');
+                
+                if (activeOrders.length === 0) {
+                    container.innerHTML = '<div style="text-align:center; padding:60px; background:white; border-radius:20px;">🎉 No active orders. Great job, chef!</div>';
+                    return;
+                }
+                
+                container.innerHTML = '';
+                activeOrders.forEach(order => {
+                    const statusClass = order.status;
+                    const timeAgo = Math.floor((new Date() - new Date(order.createdAt)) / 60000);
+                    
+                    let statusText = '';
+                    if (order.status === 'pending') statusText = '📋 NEW ORDER';
+                    if (order.status === 'cooking') statusText = '🔥 COOKING';
+                    if (order.status === 'ready') statusText = '✅ READY';
+                    
+                    let buttons = '';
+                    if (order.status === 'pending') {
+                        buttons = `<button class="btn btn-cook" onclick="updateStatus(${order.id}, 'cooking')">🔪 Start Cooking</button>`;
+                    } else if (order.status === 'cooking') {
+                        buttons = `<button class="btn btn-ready" onclick="updateStatus(${order.id}, 'ready')">✅ Mark Ready</button>`;
+                    } else if (order.status === 'ready') {
+                        buttons = `<button class="btn btn-complete" onclick="updateStatus(${order.id}, 'paid')">📦 Complete Order</button>`;
+                    }
+                    
+                    container.innerHTML += `
+                        <div class="order-card ${statusClass}">
+                            <div class="order-header">
+                                <span class="order-number">Order #${order.id}</span>
+                                <span>${timeAgo} min ago</span>
+                            </div>
+                            <div class="customer-name">👨‍🍳 Table ${order.tableId} • ${order.customerName}</div>
+                            ${order.items.map(item => `<div class="item"><span>${item.name}</span><span>x${item.quantity}</span></div>`).join('')}
+                            <div><span class="status-badge status-${order.status}">${statusText}</span></div>
+                            <div style="margin-top: 15px;">${buttons}</div>
+                        </div>
+                    `;
+                });
+            } catch (error) {
+                console.error('Error loading orders:', error);
+            }
+        }
+        
+        async function updateStatus(orderId, status) {
+            try {
+                const res = await fetch(`/api/orders/${orderId}/status`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: status })
+                });
+                const result = await res.json();
+                console.log('Status updated:', result);
+                loadOrders();
+            } catch (error) {
+                console.error('Error updating status:', error);
+                alert('Failed to update status. Make sure server is running.');
+            }
+        }
+        
+        loadOrders();
+        setInterval(loadOrders, 3000);
+    </script>
+</body>
+</html>
