@@ -12,20 +12,28 @@ const io = socketIo(server, { cors: { origin: "*" } });
 
 app.use(cors());
 app.use(express.json());
-app.use(express.static('public'));
+app.use(express.static(path.join(__dirname, '..', 'public')));
 
+// Database connection - uses DATABASE_URL on Render, falls back to local
 const pool = new Pool({
-    user: 'postgres',
-    database: 'bulanda_canteen',
-    host: '/var/run/postgresql',
-    port: 5433
+    connectionString: process.env.DATABASE_URL,
+    ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : false
 });
+
+// If DATABASE_URL is not set, use local configuration
+if (!process.env.DATABASE_URL) {
+    pool.options.user = 'postgres';
+    pool.options.password = 'pass@123';
+    pool.options.database = 'bulanda_canteen';
+    pool.options.host = 'localhost';
+    pool.options.port = 5432;
+}
 
 pool.connect((err, client, release) => {
     if (err) {
         console.error('Error connecting to database:', err.stack);
     } else {
-        console.log('✅ Connected to PostgreSQL database: bulanda_canteen');
+        console.log('✅ Connected to PostgreSQL database');
         release();
     }
 });
@@ -134,14 +142,13 @@ app.post('/api/orders', async (req, res) => {
     }
 });
 
-// PUT /api/orders/:id - Update existing order (waiter editing)
 app.put('/api/orders/:id', async (req, res) => {
     const { id } = req.params;
     console.log("PUT order:", id);
     const { waiter, tableId, customerName, customerPhone, items, orderType, total } = req.body;
     try {
         await pool.query(
-            `UPDATE orders SET 
+            `UPDATE orders SET
                 waiter = $1,
                 table_id = $2,
                 customer_name = $3,
@@ -152,8 +159,6 @@ app.put('/api/orders/:id', async (req, res) => {
              WHERE id = $7`,
             [waiter, tableId || 0, customerName, customerPhone || '', orderType || 'dine_in', total, id]
         );
-        
-        // Update order items - delete old and insert new
         await pool.query('DELETE FROM order_items WHERE order_id = $1', [id]);
         for (const item of items) {
             await pool.query(
@@ -162,7 +167,6 @@ app.put('/api/orders/:id', async (req, res) => {
                 [id, item.name, item.price, item.quantity, item.modifiers || []]
             );
         }
-        
         const result = await pool.query('SELECT * FROM orders WHERE id = $1', [id]);
         const itemsResult = await pool.query('SELECT * FROM order_items WHERE order_id = $1', [id]);
         result.rows[0].items = itemsResult.rows;
@@ -418,7 +422,7 @@ app.get('/api/backups', (req, res) => {
         return res.json([]);
     }
     const files = fs.readdirSync(backupDir)
-        .filter(f => f.startsWith('bulanda_backup_') && f.endsWith('.json'))
+        .filter(f => f.startsWith('smart_eat_backup_') && f.endsWith('.json'))
         .map(f => {
             const stats = fs.statSync(path.join(backupDir, f));
             return { name: f, date: stats.mtime, size: stats.size };
@@ -456,7 +460,6 @@ io.on('connection', (socket) => {
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, "0.0.0.0", () => {
     console.log(`🚀 Server running on http://localhost:${PORT}`);
-    console.log(`📦 Database: bulanda_canteen`);
-    console.log(`🍕 Smart Eat POS POS System Ready`);
+    console.log(`📦 Database: ${process.env.DATABASE_URL ? 'Render PostgreSQL' : 'Local PostgreSQL'}`);
+    console.log(`🍕 Smart Eat POS System Ready`);
 });
-
