@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Expires" content="0">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <title>Payments - Smart Eat POS Admin</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="/css/style.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="admin-container">
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2 id="restaurantName">🍕 Smart Eat POS</h2>
+            <p id="userRoleDisplay"></p>
+        </div>
+        <div class="sidebar-nav">
+            <a href="/admin/index.html" class="nav-item">📊 Dashboard</a>
+            <a href="/admin/orders.html" class="nav-item">📋 Order Management</a>
+            <a href="/admin/menu.html" class="nav-item">🍽️ Menu Management</a>
+            <a href="/admin/staff.html" class="nav-item">👥 Staff Management</a>
+            <a href="/admin/roles.html" class="nav-item">🔐 Roles & Permissions</a>
+            <a href="/admin/payments.html" class="nav-item">💳 Payments</a>
+            <a href="/admin/voids.html" class="nav-item">⚠️ Voids & Refunds</a>
+            <a href="/admin/analytics.html" class="nav-item">📈 Reports & Analytics</a>
+            <a href="/admin/audit.html" class="nav-item">📜 Audit Logs</a>
+            <a href="/admin/discounts.html" class="nav-item">🏷️ Discounts</a>
+            <a href="/admin/tax.html" class="nav-item">🧾 Tax Settings</a>
+            <a href="/admin/settings.html" class="nav-item">⚙️ System Settings</a>
+            <a href="/admin/backup.html" class="nav-item">💾 Backup & Data</a>
+        </div>
+    </div>
+    <div class="main-content">
+        <div class="header">
+            <h2>💳 Payment Transactions</h2>
+            <div><span id="adminNameDisplay"></span><button class="logout-btn" onclick="logout()">Logout</button></div>
+        </div>
+        <div style="background:#fff;border-radius:16px;padding:20px">
+            <div class="filter-bar">
+                <select id="paymentMethodFilter" class="filter-input" onchange="loadPayments()">
+                    <option value="all">All Methods</option>
+                    <option value="cash">💵 Cash</option>
+                    <option value="mpesa">📱 M-Pesa</option>
+                    <option value="card">💳 Card</option>
+                </select>
+                <input type="date" id="paymentDateFilter" class="filter-input" onchange="loadPayments()">
+                <button class="btn btn-primary" onclick="loadPayments()">Filter</button>
+                <button class="btn btn-success" onclick="exportPayments()">📥 Export CSV</button>
+            </div>
+            <div id="paymentsList"></div>
+            <div class="stats-grid" style="margin-top:20px">
+                <div class="stat-card"><div class="stat-number" id="totalCash">KSh 0</div><div class="stat-label">Cash Total</div></div>
+                <div class="stat-card"><div class="stat-number" id="totalMpesa">KSh 0</div><div class="stat-label">M-Pesa Total</div></div>
+                <div class="stat-card"><div class="stat-number" id="totalCard">KSh 0</div><div class="stat-label">Card Total</div></div>
+                <div class="stat-card"><div class="stat-number" id="totalPayments">KSh 0</div><div class="stat-label">Grand Total</div></div>
+            </div>
+        </div>
+    </div>
+</div>
+<div id="notification"></div>
+<script src="/admin/admin.js"></script>
+<script>
+let allOrders = [];
+async function loadPayments() {
+    allOrders = await fetchAPI('/api/orders');
+    let paidOrders = allOrders.filter(o => o.status === 'paid');
+    const method = document.getElementById('paymentMethodFilter')?.value || 'all';
+    const date = document.getElementById('paymentDateFilter')?.value || '';
+    if (method !== 'all') paidOrders = paidOrders.filter(o => o.payment_method === method);
+    if (date) paidOrders = paidOrders.filter(o => o.paid_at?.startsWith(date));
+    const html = `<table class="data-table"><thead><tr><th>Order #</th><th>Customer</th><th>Amount</th><th>Method</th><th>Cashier</th><th>Date</th><th>Receipt</th></tr></thead><tbody>${
+        paidOrders.map(o => `<tr>
+            <td>#${o.id}</td>
+            <td>${o.customer_name || 'Guest'}</td>
+            <td>KSh ${parseFloat(o.total).toFixed(2)}</td>
+            <td><span class="role-badge">${o.payment_method?.toUpperCase() || 'N/A'}</span></td>
+            <td>${o.paid_by || '-'}</td>
+            <td>${o.paid_at ? new Date(o.paid_at).toLocaleString() : 'N/A'}</td>
+            <td><button class="btn btn-primary btn-sm" onclick="reprintReceipt(${o.id})">🖨️ Reprint</button></td>
+        </tr>`).join('')
+    }</tbody></tr>`;
+    document.getElementById('paymentsList').innerHTML = html;
+    const cashTotal = paidOrders.filter(o => o.payment_method === 'cash').reduce((s,o) => s + parseFloat(o.total), 0);
+    const mpesaTotal = paidOrders.filter(o => o.payment_method === 'mpesa').reduce((s,o) => s + parseFloat(o.total), 0);
+    const cardTotal = paidOrders.filter(o => o.payment_method === 'card').reduce((s,o) => s + parseFloat(o.total), 0);
+    const grandTotal = cashTotal + mpesaTotal + cardTotal;
+    document.getElementById('totalCash').innerText = `KSh ${cashTotal.toFixed(2)}`;
+    document.getElementById('totalMpesa').innerText = `KSh ${mpesaTotal.toFixed(2)}`;
+    document.getElementById('totalCard').innerText = `KSh ${cardTotal.toFixed(2)}`;
+    document.getElementById('totalPayments').innerText = `KSh ${grandTotal.toFixed(2)}`;
+}
+function reprintReceipt(orderId) {
+    const order = allOrders.find(o => o.id === orderId);
+    if (!order || order.status !== 'paid') { showNotification("Receipt not available"); return; }
+    const receiptHtml = `
+        <div style="text-align:center;font-family:monospace;padding:20px">
+            <h3>🍕 Smart Eat POS</h3>
+            <p>PAYMENT RECEIPT (REPRINT)</p>
+            <hr>
+            <p><strong>Order #: ${order.id}</strong></p>
+            <p><strong>Date:</strong> ${new Date().toLocaleString()}</p>
+            <p><strong>Cashier:</strong> ${order.paid_by || 'Unknown'}</p>
+            <p><strong>Customer:</strong> ${order.customer_name || 'Guest'}</p>
+            <p><strong>Waiter:</strong> ${order.waiter || '-'}</p>
+            <hr>
+            ${order.items?.map(i => `<div>${i.quantity}x ${i.item_name} - KSh ${parseFloat(i.item_price).toFixed(2)}</div>`).join('')}
+            <hr>
+            <div><strong>Total Paid: KSh ${parseFloat(order.total).toFixed(2)}</strong></div>
+            <div>Method: ${order.payment_details?.[0]?.method?.toUpperCase() || 'N/A'}</div>
+            <hr>
+            <p>Thank you for dining with us!</p>
+        </div>
+    `;
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`<html><head><title>Receipt #${order.id}</title><style>body{font-family:monospace;padding:20px}</style></head><body>${receiptHtml}<script>
+    <meta http-equiv="Expires" content="0">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    printWindow.document.close();
+    showNotification(`Receipt reprinted for Order #${order.id}`);
+}
+function exportPayments() {
+    let csv = "Order ID,Customer,Amount,Method,Cashier,Date\n";
+    const paidOrders = allOrders.filter(o => o.status === 'paid');
+    paidOrders.forEach(o => {
+        csv += `${o.id},${o.customer_name || 'Guest'},${parseFloat(o.total).toFixed(2)},${o.payment_method || 'N/A'},${o.paid_by || '-'},${o.paid_at ? new Date(o.paid_at).toLocaleString() : 'N/A'}\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `payments_export_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    showNotification("Payments exported to CSV");
+}
+function logout() { localStorage.clear(); window.location.href = '/admin/login.html'; }
+loadSystemSettings();
+loadPayments();
+setInterval(loadPayments, 30000);
+</script>
+    <script>
+        // Prevent back button after logout
+        window.addEventListener("pageshow", function(event) {
+            if (event.persisted || (window.performance && window.performance.navigation.type === 2)) {
+                if (!localStorage.getItem("admin_logged_in")) {
+                    window.location.href = "/admin/login.html";
+                }
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Waiter POS - Bulanda Canteen</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #764ba2; border-radius: 10px; }
+        .pos-container { max-width: 1400px; margin: 0 auto; }
+
+        /* Header */
+        .header {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 28px;
+            padding: 18px 28px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+        .header h2 { font-size: 1.6rem; color: #1e293b; display: flex; align-items: center; gap: 10px; }
+        .waiter-info { background: linear-gradient(135deg, #667eea, #764ba2); padding: 10px 24px; border-radius: 40px; font-weight: 600; color: white; }
+        .logout-btn { background: #ef4444; color: white; border: none; padding: 10px 24px; border-radius: 40px; cursor: pointer; font-weight: 600; transition: all 0.2s; }
+        .logout-btn:hover { background: #dc2626; transform: scale(0.97); }
+
+        /* ORDER TYPE SELECTOR - Only visible when not making an order */
+        .order-type-container {
+            background: white;
+            border-radius: 32px;
+            padding: 28px;
+            margin-bottom: 24px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+        .order-type-container h2 { text-align: center; margin-bottom: 24px; color: #1e293b; font-size: 1.8rem; }
+        .order-type-buttons {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .order-type-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border-radius: 40px;
+            padding: 40px 35px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            border: 2px solid transparent;
+            min-width: 180px;
+        }
+        .order-type-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 35px rgba(0,0,0,0.15);
+            border-color: #764ba2;
+        }
+        .order-type-card .icon { font-size: 72px; margin-bottom: 16px; }
+        .order-type-card .label { font-size: 22px; font-weight: 700; margin-top: 12px; color: #1e293b; }
+        .fa-box { color: #f59e0b; }
+        .fa-utensils { color: #10b981; }
+        .fa-truck { color: #3b82f6; }
+
+        /* ORDER BUILDER - Becomes top section when making/editing an order */
+        .builder-container {
+            background: white;
+            border-radius: 28px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+        .two-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        @media (max-width: 900px) { .two-columns { grid-template-columns: 1fr; } }
+
+        /* Section Cards */
+        .section-card {
+            background: white;
+            border-radius: 28px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .section-header h3 { font-size: 1.3rem; color: #1e293b; display: flex; align-items: center; gap: 10px; }
+
+        /* Open Orders Cards */
+        .open-order-card {
+            background: linear-gradient(135deg, #fffbeb, #fef3c7);
+            border-radius: 20px;
+            padding: 18px 22px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            border-left: 6px solid #f59e0b;
+            transition: all 0.2s;
+        }
+        .open-order-card:hover { transform: translateX(5px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+
+        /* History Cards */
+        .history-card {
+            background: #f8fafc;
+            border-radius: 20px;
+            padding: 18px 22px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            border-left: 6px solid #8b5cf6;
+            transition: all 0.2s;
+        }
+        .history-card:hover { transform: translateX(5px); background: #f1f5f9; }
+
+        /* Buttons */
+        .btn-primary {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-primary:hover { transform: scale(0.97); box-shadow: 0 4px 12px rgba(245,158,11,0.3); }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-purple {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toggle-btn {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            color: white;
+            border: none;
+            padding: 14px 32px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 16px;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        /* Category Tabs */
+        .category-tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .category-btn {
+            background: #f1f5f9;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .category-btn.active { background: #764ba2; color: white; }
+        
+        .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; max-height: 500px; overflow-y: auto; padding: 5px; }
+        .menu-item {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 18px 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid #e2e8f0;
+        }
+        .menu-item:hover { background: #f3e8ff; transform: scale(0.98); border-color: #764ba2; }
+        .menu-item-name { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+        .menu-item-price { color: #764ba2; font-weight: 700; font-size: 14px; }
+
+        /* Order Items */
+        .order-items-list { max-height: 400px; overflow-y: auto; margin-bottom: 20px; }
+        .order-item {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 14px;
+            margin-bottom: 10px;
+            border: 1px solid #e2e8f0;
+        }
+        .order-item-controls { display: flex; gap: 12px; margin-top: 12px; align-items: center; }
+        .qty-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            border: none;
+            background: #e2e8f0;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        .delete-item-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            border: none;
+            background: #f56565;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        /* Tables Grid */
+        .tables-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 15px; }
+        .table-card {
+            background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+            border-radius: 20px;
+            padding: 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .table-card:hover { background: #10b981; color: white; transform: scale(0.97); }
+
+        /* Fee Rows & Total */
+        .fee-row { display: flex; gap: 15px; margin: 12px 0; align-items: center; }
+        .fee-row label { font-weight: 500; min-width: 140px; }
+        input, textarea, select {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 16px;
+            font-family: inherit;
+            font-size: 14px;
+        }
+        input:focus, textarea:focus { outline: none; border-color: #764ba2; }
+        .search-input { padding: 14px 18px; border-radius: 50px; margin-bottom: 20px; }
+        
+        .order-total-display {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 20px;
+            padding: 20px;
+            color: white;
+            text-align: right;
+            margin: 20px 0;
+        }
+        .order-total-display .total-amount { font-size: 28px; font-weight: bold; }
+
+        /* Modals */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.2s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .modal-container {
+            background: white;
+            border-radius: 32px;
+            padding: 32px;
+            width: 500px;
+            max-width: 90%;
+            max-height: 85vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+        @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .modal-header { margin-bottom: 20px; }
+        .modal-buttons { display: flex; gap: 15px; margin-top: 25px; }
+        .modal-buttons button { flex: 1; padding: 14px; border-radius: 16px; font-weight: 600; cursor: pointer; }
+
+        /* Receipt Paper */
+        .receipt-paper {
+            background: #fefefe;
+            border-radius: 20px;
+            padding: 24px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .receipt-row { display: flex; justify-content: space-between; margin: 6px 0; }
+        .receipt-total { font-weight: bold; font-size: 15px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed #cbd5e1; }
+
+        .modifier-option {
+            padding: 14px;
+            margin: 10px 0;
+            background: #f3e8ff;
+            border-radius: 16px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        .modifier-option.selected { background: #764ba2; color: white; }
+
+        .notification-toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #1e293b;
+            color: white;
+            padding: 14px 28px;
+            border-radius: 50px;
+            z-index: 1100;
+            animation: slideInRight 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        .sort-buttons { display: flex; gap: 8px; }
+        .sort-btn {
+            background: #f3e8ff;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .sort-btn.active { background: #764ba2; color: white; }
+        
+        .back-btn {
+            background: #e2e8f0;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: 500;
+            margin-bottom: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+    </style>
+</head>
+<body>
+<div class="pos-container">
+    <div id="mainApp" style="display:none;">
+        <!-- Header -->
+        <div class="header">
+            <h2><i class="fas fa-utensils" style="color: #f59e0b;"></i> Waiter POS - Bulanda Canteen</h2>
+            <div style="display: flex; gap: 15px; align-items: center;">
+                <span class="waiter-info"><i class="fas fa-user-circle"></i> <span id="waiterNameDisplay"></span></span>
+                <button class="logout-btn" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+            </div>
+        </div>
+
+        <!-- ORDER TYPE SELECTOR - Only visible when NOT making an order -->
+        <div id="orderTypeContainer" class="order-type-container">
+            <h2><i class="fas fa-clipboard-list" style="color: #8b5cf6;"></i> Select Order Type</h2>
+            <div class="order-type-buttons">
+                <div class="order-type-card" onclick="selectOrderType('takeaway')">
+                    <div class="icon"><i class="fas fa-box"></i></div>
+                    <div class="label">Takeaway</div>
+                </div>
+                <div class="order-type-card" onclick="selectOrderType('dine_in')">
+                    <div class="icon"><i class="fas fa-utensils"></i></div>
+                    <div class="label">Dine In</div>
+                </div>
+                <div class="order-type-card" onclick="selectOrderType('delivery')">
+                    <div class="icon"><i class="fas fa-truck"></i></div>
+                    <div class="label">Delivery</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ORDER BUILDER - Becomes top section when making/editing an order (hidden initially) -->
+        <div id="builderContainer" style="display: none;">
+            <div class="builder-container">
+                <button class="back-btn" id="builderBackBtn"><i class="fas fa-arrow-left"></i> Back to Order Types</button>
+                <div class="two-columns">
+                    <!-- Menu Section -->
+                    <div>
+                        <div class="category-tabs" id="categoryTabs"></div>
+                        <input type="text" class="search-input" id="menuSearch" placeholder="🔍 Search menu..." onkeyup="searchMenu()">
+                        <div class="menu-grid" id="menuGrid"></div>
+                    </div>
+                    <!-- Cart Section -->
+                    <div>
+                        <h4 id="orderTitle" style="margin-bottom: 15px;"><i class="fas fa-shopping-cart" style="color: #f59e0b;"></i> Current Order</h4>
+                        <div class="order-items-list" id="orderItemsList"></div>
+                        <div id="extraFeesSection" style="display:none;">
+                            <div class="fee-row" id="containerFeeRow" style="display:none;">
+                                <label><i class="fas fa-box" style="color: #f59e0b;"></i> Container Fee (KSh):</label>
+                                <input type="number" id="containerFee" value="30" oninput="updateTotal()">
+                            </div>
+                            <div class="fee-row" id="deliveryFeeRow" style="display:none;">
+                                <label><i class="fas fa-truck" style="color: #3b82f6;"></i> Delivery Fee (KSh):</label>
+                                <input type="number" id="deliveryFee" value="100" oninput="updateTotal()">
+                            </div>
+                        </div>
+                        <div id="customerInfoSection" style="display:none;">
+                            <input type="text" id="customerName" placeholder="👤 Customer name">
+                            <input type="tel" id="customerPhone" placeholder="📞 Phone number">
+                            <textarea id="deliveryAddress" placeholder="📍 Delivery address" rows="2"></textarea>
+                        </div>
+                        <div class="order-total-display" id="orderTotal">
+                            <div><i class="fas fa-receipt"></i> Subtotal: KSh 0.00</div>
+                            <div class="total-amount">KSh 0.00</div>
+                        </div>
+                        <button class="btn-primary" id="completeBtn" onclick="completeOrder()" style="width: 100%; padding: 16px; font-size: 18px;"><i class="fas fa-check-circle"></i> Send to Payment</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TABLES SCREEN (Table selection for Dine In) -->
+        <div id="tablesScreen" style="display:none;">
+            <div class="section-card">
+                <button class="back-btn" onclick="cancelTableSelection()"><i class="fas fa-arrow-left"></i> Back</button>
+                <h3 style="margin-bottom: 20px;"><i class="fas fa-chair" style="color: #10b981;"></i> Select Table</h3>
+                <div class="tables-grid" id="tablesGrid"></div>
+            </div>
+        </div>
+        <!-- OPEN ORDERS SECTION -->
+        <div class="section-card">
+            <div class="section-header">
+                <h3><i class="fas fa-clock" style="color: #f59e0b;"></i> Open Orders (Pending Payment)</h3>
+                <button class="btn-primary" id="toggleOpenOrdersBtn" onclick="toggleOpenOrders()"><i class="fas fa-chevron-down"></i> Hide</button>
+            </div>
+            <div id="openOrdersList" style="max-height: 300px; overflow-y: auto;"></div>
+        </div>
+
+        <!-- ORDER HISTORY TOGGLE -->
+        <div style="text-align: center; margin-bottom: 20px;">
+            <button class="toggle-btn" id="toggleHistoryBtn" onclick="toggleOrderHistory()"><i class="fas fa-history"></i> Show Order History</button>
+        </div>
+
+        <!-- ORDER HISTORY SECTION -->
+        <div class="section-card" id="orderHistorySection" style="display: none;">
+            <div class="section-header">
+                <h3><i class="fas fa-history" style="color: #8b5cf6;"></i> My Order History</h3>
+                <div class="sort-buttons">
+                    <button class="sort-btn" onclick="sortOrders('all')">All</button>
+                    <button class="sort-btn" onclick="sortOrders('takeaway')">Takeaway</button>
+                    <button class="sort-btn" onclick="sortOrders('dine_in')">Dine In</button>
+                    <button class="sort-btn" onclick="sortOrders('delivery')">Delivery</button>
+                </div>
+            </div>
+            <div id="myOrdersList" style="max-height: 400px; overflow-y: auto;"></div>
+        </div>
+
+
+<!-- Confirmation Modal -->
+<div id="confirmModal" class="modal-overlay">
+    <div class="modal-container">
+        <div class="modal-header"><h3><i class="fas fa-question-circle" style="color: #f59e0b;"></i> <span id="confirmTitle">Confirm Action</span></h3></div>
+        <p id="confirmMessage" style="font-size: 16px; line-height: 1.5;">Are you sure?</p>
+        <div class="modal-buttons">
+            <button class="btn-primary" id="confirmYesBtn" style="background: #10b981;"><i class="fas fa-check"></i> Yes</button>
+            <button class="btn-secondary" id="confirmNoBtn" style="background: #64748b;"><i class="fas fa-times"></i> No</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modifier Modal -->
+<div id="modifierModal" class="modal-overlay">
+    <div class="modal-container">
+        <div class="modal-header"><h3><i class="fas fa-plus-circle" style="color: #8b5cf6;"></i> Add Modifiers</h3></div>
+        <div id="modifierList"></div>
+        <textarea id="itemNote" placeholder="📝 Special instructions..." rows="2" style="width:100%; margin: 15px 0;"></textarea>
+        <button class="btn-primary" onclick="confirmAddItem()" style="width: 100%;"><i class="fas fa-cart-plus"></i> Add to Order</button>
+        <button class="btn-secondary" onclick="closeModal('modifierModal')" style="width: 100%; margin-top: 10px; background: #64748b;"><i class="fas fa-times"></i> Cancel</button>
+    </div>
+</div>
+
+<!-- Receipt Options Modal -->
+<div id="receiptModal" class="modal-overlay">
+    <div class="modal-container" style="width: 550px;">
+        <div class="modal-header"><h3><i class="fas fa-receipt" style="color: #10b981;"></i> Receipt Options</h3></div>
+        <div id="receiptPreview" class="receipt-paper"></div>
+        <div class="modal-buttons">
+            <button class="btn-primary" onclick="printReceipt('kitchen')" style="background: #f59e0b;"><i class="fas fa-print"></i> Kitchen Receipt</button>
+            <button class="btn-primary" onclick="printReceipt('customer')" style="background: #8b5cf6;"><i class="fas fa-receipt"></i> Customer Receipt</button>
+            <button class="btn-secondary" onclick="closeReceiptModal()" style="background: #64748b;"><i class="fas fa-check"></i> Done</button>
+        </div>
+    </div>
+</div>
+
+<!-- Order Details Modal -->
+<div id="orderDetailsModal" class="modal-overlay">
+    <div class="modal-container">
+        <div class="modal-header"><h3><i class="fas fa-info-circle" style="color: #3b82f6;"></i> Order Details</h3></div>
+        <div id="orderDetailsContent"></div>
+        <div class="modal-buttons">
+            <button class="btn-purple" onclick="reprintFromDetails()"><i class="fas fa-print"></i> Reprint Receipt</button>
+            <button class="btn-secondary" onclick="closeModal('orderDetailsModal')" style="background: #64748b;"><i class="fas fa-times"></i> Close</button>
+        </div>
+    </div>
+</div>
+
+<div id="notification"></div>
+
+<script>
+let currentWaiter = null, currentOrderType = null, selectedTable = null, currentItems = [], currentMenuItem = null, selectedModifiers = [], waiterOrders = [], currentSort = "all", completedOrderData = null, menuItems = [], categories = [], currentCategory = "All", editingOrderId = null, pendingConfirmAction = null, isEditingMode = false;
+const tables = [1,2,3,4,5,6,7,8,9,10].map(i => ({ id: i, number: `Table ${i}` }));
+
+function showNotification(message, type = 'success') {
+    const notification = document.getElementById('notification');
+    const icon = type === 'success' ? 'fa-check-circle' : 'fa-info-circle';
+    const color = type === 'success' ? '#10b981' : '#f59e0b';
+    notification.innerHTML = `<div class="notification-toast" style="background: ${color};"><i class="fas ${icon}"></i> ${message}</div>`;
+    setTimeout(() => notification.innerHTML = '', 3000);
+}
+
+function showModal(title, message, onYes) {
+    document.getElementById('confirmTitle').innerHTML = title;
+    document.getElementById('confirmMessage').innerHTML = message;
+    pendingConfirmAction = onYes;
+    document.getElementById('confirmModal').style.display = 'flex';
+}
+document.getElementById('confirmYesBtn').onclick = () => {
+    document.getElementById('confirmModal').style.display = 'none';
+    if (pendingConfirmAction) pendingConfirmAction();
+    pendingConfirmAction = null;
+};
+document.getElementById('confirmNoBtn').onclick = () => {
+    document.getElementById('confirmModal').style.display = 'none';
+    pendingConfirmAction = null;
+};
+
+function closeModal(modalId) { document.getElementById(modalId).style.display = 'none'; }
+
+// Layout Control Functions
+function showOrderTypeSelector() {
+    document.getElementById('orderTypeContainer').style.display = 'block';
+    document.getElementById('builderContainer').style.display = 'none';
+    document.getElementById('tablesScreen').style.display = 'none';
+    isEditingMode = false;
+}
+
+function showBuilder() {
+    document.getElementById('orderTypeContainer').style.display = 'none';
+    document.getElementById('builderContainer').style.display = 'block';
+    document.getElementById('tablesScreen').style.display = 'none';
+}
+
+function showTableSelector() {
+    document.getElementById('orderTypeContainer').style.display = 'none';
+    document.getElementById('builderContainer').style.display = 'none';
+    document.getElementById('tablesScreen').style.display = 'block';
+}
+
+// Toggle Functions
+let openOrdersVisible = true;
+let historyVisible = false;
+
+function toggleOpenOrders() {
+    const container = document.getElementById('openOrdersList');
+    const btn = document.getElementById('toggleOpenOrdersBtn');
+    if (openOrdersVisible) {
+        container.style.display = 'none';
+        btn.innerHTML = '<i class="fas fa-chevron-up"></i> Show';
+        openOrdersVisible = false;
+    } else {
+        container.style.display = 'block';
+        btn.innerHTML = '<i class="fas fa-chevron-down"></i> Hide';
+        openOrdersVisible = true;
+    }
+}
+
+function toggleOrderHistory() {
+    const section = document.getElementById('orderHistorySection');
+    const btn = document.getElementById('toggleHistoryBtn');
+    if (historyVisible) {
+        section.style.display = 'none';
+        btn.innerHTML = '<i class="fas fa-history"></i> Show Order History';
+        historyVisible = false;
+    } else {
+        section.style.display = 'block';
+        btn.innerHTML = '<i class="fas fa-times-circle"></i> Hide Order History';
+        historyVisible = true;
+        loadMyOrderHistory();
+    }
+}
+
+// Login Check
+(function() {
+    const savedWaiter = localStorage.getItem("waiter_name");
+    const loggedIn = localStorage.getItem("waiter_logged_in");
+    if (!savedWaiter || loggedIn !== "true") {
+        window.location.href = "/waiter-login.html";
+        return;
+    }
+    currentWaiter = savedWaiter;
+    document.getElementById("waiterNameDisplay").innerHTML = currentWaiter;
+    document.getElementById("mainApp").style.display = "block";
+    loadMenuFromDB();
+    loadOpenOrders();
+    document.querySelectorAll('.sort-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelector('.sort-btn[onclick="sortOrders(\'all\')"]').classList.add('active');
+    showOrderTypeSelector();
+})();
+
+function logout() {
+    showModal('Logout', 'Are you sure you want to logout?', () => {
+        localStorage.removeItem("waiter_logged_in");
+        localStorage.removeItem("waiter_name");
+        window.location.href = "/waiter-login.html";
+    });
+}
+
+async function loadMenuFromDB() {
+    try {
+        const response = await fetch('/api/menu');
+        const data = await response.json();
+        menuItems = data.map(i => ({ id: i.id, name: i.name, price: parseFloat(i.price), category: i.category, modifiers: [] }));
+        const cats = [...new Set(menuItems.map(i => i.category))];
+        categories = ['All', ...cats.sort()];
+        renderCategoryTabs();
+        renderMenu();
+    } catch(e) { showNotification('Failed to load menu', 'error'); }
+}
+
+function renderCategoryTabs() {
+    const container = document.getElementById('categoryTabs');
+    if (!container) return;
+    container.innerHTML = categories.map(cat => `<button class="category-btn ${currentCategory === cat ? 'active' : ''}" onclick="filterByCategory('${cat}')">${cat}</button>`).join('');
+}
+
+function filterByCategory(cat) { currentCategory = cat; renderCategoryTabs(); renderMenu(); }
+
+function renderMenu() {
+    const search = document.getElementById('menuSearch')?.value.toLowerCase() || '';
+    let filtered = menuItems;
+    if (currentCategory !== 'All') filtered = filtered.filter(i => i.category === currentCategory);
+    if (search) filtered = filtered.filter(i => i.name.toLowerCase().includes(search));
+    document.getElementById('menuGrid').innerHTML = filtered.map(i => `<div class="menu-item" onclick="openModifierModal(${i.id},'${i.name}',${i.price})"><div class="menu-item-name">${i.name}</div><div class="menu-item-price">KSh ${i.price}</div></div>`).join('');
+}
+
+function searchMenu() { renderMenu(); }
+
+async function loadOpenOrders() {
+    try {
+        const response = await fetch('/api/orders');
+        const allOrders = await response.json();
+        const openOrders = allOrders.filter(o => o.status === 'pending' && o.waiter === currentWaiter);
+        const container = document.getElementById('openOrdersList');
+        if (openOrders.length === 0) {
+            container.innerHTML = '<div style="text-align:center;padding:30px;color:#64748b;"><i class="fas fa-inbox"></i> No open orders</div>';
+            return;
+        }
+        container.innerHTML = openOrders.map(o => `
+            <div class="open-order-card">
+                <div><strong><i class="fas fa-hashtag" style="color:#f59e0b;"></i> Order #${o.id}</strong><br><small><i class="fas fa-tag"></i> ${o.order_type || 'unknown'} | <i class="fas fa-user"></i> ${o.customer_name || 'Guest'} | <i class="fas fa-money-bill"></i> KSh ${parseFloat(o.total || 0).toFixed(2)}</small></div>
+                <button class="btn-primary" onclick="editOrder(${o.id})"><i class="fas fa-edit"></i> Edit</button>
+            </div>
+        `).join('');
+    } catch(e) { console.error('Failed to load open orders', e); }
+}
+
+async function loadMyOrderHistory() {
+    try {
+        const response = await fetch('/api/orders');
+        const allOrders = await response.json();
+        waiterOrders = allOrders.filter(o => o.waiter === currentWaiter).sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+        renderMyOrders();
+    } catch(e) { console.error('Failed to load order history', e); }
+}
+
+function renderMyOrders() {
+    let filtered = [...waiterOrders];
+    if (currentSort !== 'all') filtered = waiterOrders.filter(o => o.order_type === currentSort);
+    const container = document.getElementById('myOrdersList');
+    if (filtered.length === 0) {
+        container.innerHTML = '<div style="text-align:center;padding:30px;color:#64748b;"><i class="fas fa-inbox"></i> No orders yet</div>';
+        return;
+    }
+    container.innerHTML = filtered.map(o => `
+        <div class="history-card">
+            <div><strong><i class="fas fa-hashtag" style="color:#8b5cf6;"></i> Order #${o.id}</strong><br><small><i class="fas fa-tag"></i> ${o.order_type || 'unknown'} | <i class="fas fa-user"></i> ${o.customer_name || 'Guest'} | <i class="fas fa-money-bill"></i> KSh ${parseFloat(o.total || 0).toFixed(2)}</small><br><small><i class="fas fa-flag-checkered"></i> Status: ${o.status === 'pending' ? 'Pending' : o.status}</small></div>
+            <div><button class="btn-secondary" onclick="viewOrderDetails(${o.id})"><i class="fas fa-eye"></i> View</button> <button class="btn-purple" onclick="reprintFromHistory(${o.id})"><i class="fas fa-print"></i> Reprint</button></div>
+        </div>
+    `).join('');
+}
+
+function sortOrders(t) {
+    currentSort = t;
+    document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+    renderMyOrders();
+}
+
+async function editOrder(orderId) {
+    try {
+        const response = await fetch('/api/orders');
+        const allOrders = await response.json();
+        const order = allOrders.find(o => o.id === orderId);
+        if (!order) { showNotification('Order not found', 'error'); return; }
+        
+        editingOrderId = orderId;
+        currentOrderType = order.order_type || 'takeaway';
+        selectedTable = order.table_id ? { id: order.table_id, number: `Table ${order.table_id}` } : null;
+        
+        let orderItems = [];
+        if (order.items && Array.isArray(order.items)) {
+            orderItems = order.items.map(i => ({
+                id: i.id,
+                name: i.item_name || 'Item',
+                price: parseFloat(i.item_price || 0),
+                quantity: parseInt(i.quantity) || 1,
+                modifiers: i.modifiers || [],
+                notes: ''
+            }));
+        }
+        
+        if (orderItems.length === 0) { showNotification('No items in this order', 'error'); return; }
+        
+        currentItems = orderItems;
+        
+        // Hide order type selector and show builder
+        showBuilder();
+        document.getElementById('orderTitle').innerHTML = `<i class="fas fa-edit" style="color:#f59e0b;"></i> Editing Order #${orderId}`;
+        document.getElementById('completeBtn').innerHTML = '<i class="fas fa-save"></i> Update Order';
+        isEditingMode = true;
+        
+        const eSection = document.getElementById('extraFeesSection');
+        const crRow = document.getElementById('containerFeeRow');
+        const drRow = document.getElementById('deliveryFeeRow');
+        const cdSection = document.getElementById('customerInfoSection');
+        
+        if (currentOrderType === 'takeaway') {
+            eSection.style.display = 'block'; crRow.style.display = 'flex'; drRow.style.display = 'none'; cdSection.style.display = 'none';
+            document.getElementById('containerFee').value = order.container_fee || 30;
+        } else if (currentOrderType === 'delivery') {
+            eSection.style.display = 'block'; crRow.style.display = 'none'; drRow.style.display = 'flex'; cdSection.style.display = 'block';
+            document.getElementById('deliveryFee').value = order.delivery_fee || 100;
+            document.getElementById('customerName').value = order.customer_name || '';
+            document.getElementById('customerPhone').value = order.customer_phone || '';
+        } else {
+            eSection.style.display = 'none'; cdSection.style.display = 'none';
+        }
+        
+        renderCurrentOrder();
+        updateTotal();
+        renderMenu();
+        showNotification('Order loaded for editing', 'success');
+    } catch(e) {
+        console.error('Failed to load order for edit', e);
+        showNotification('Failed to load order', 'error');
+    }
+}
+
+// Order Type Selection
+function selectOrderType(t) {
+    currentOrderType = t;
+    currentItems = [];
+    selectedTable = null;
+    editingOrderId = null;
+    isEditingMode = false;
+    document.getElementById('orderTitle').innerHTML = '<i class="fas fa-shopping-cart" style="color:#f59e0b;"></i> Current Order';
+    document.getElementById('completeBtn').innerHTML = '<i class="fas fa-check-circle"></i> Send to Payment';
+    
+    if (t === 'dine_in') {
+        showTableSelector();
+        renderTables();
+    } else {
+        showBuilder();
+        setupBuilder();
+    }
+}
+
+function cancelTableSelection() {
+    showOrderTypeSelector();
+}
+
+function renderTables() {
+    document.getElementById('tablesGrid').innerHTML = tables.map(t => `<div class="table-card" onclick="selectTable(${t.id})"><div class="table-num"><i class="fas fa-chair"></i> ${t.number}</div></div>`).join('');
+}
+
+function selectTable(id) {
+    selectedTable = tables.find(t => t.id === id);
+    showBuilder();
+    setupBuilder();
+}
+
+function setupBuilder() {
+    renderMenu();
+    renderCurrentOrder();
+    updateTotal();
+    const e = document.getElementById('extraFeesSection'), cr = document.getElementById('containerFeeRow'), dr = document.getElementById('deliveryFeeRow'), cd = document.getElementById('customerInfoSection');
+    if (currentOrderType === 'takeaway') {
+        e.style.display = 'block'; cr.style.display = 'flex'; dr.style.display = 'none'; cd.style.display = 'none';
+        if (document.getElementById('containerFee')) document.getElementById('containerFee').value = 30;
+    } else if (currentOrderType === 'delivery') {
+        e.style.display = 'block'; cr.style.display = 'none'; dr.style.display = 'flex'; cd.style.display = 'block';
+        if (document.getElementById('deliveryFee')) document.getElementById('deliveryFee').value = 100;
+    } else {
+        e.style.display = 'none'; cd.style.display = 'none';
+    }
+}
+
+// Back button handler
+document.getElementById('builderBackBtn').onclick = () => {
+    if (isEditingMode || currentItems.length > 0) {
+        showModal('Cancel', 'Are you sure you want to go back? Your order will be lost.', () => {
+            editingOrderId = null;
+            currentItems = [];
+            showOrderTypeSelector();
+        });
+    } else {
+        showOrderTypeSelector();
+    }
+};
+
+function openModifierModal(id, name, price) {
+    currentMenuItem = { id, name, price: parseFloat(price), modifiers: [] };
+    selectedModifiers = [];
+    document.getElementById('modifierList').innerHTML = '<div style="margin-bottom:10px; color:#64748b;"><i class="fas fa-info-circle"></i> No add-ons available</div>';
+    document.getElementById('itemNote').value = '';
+    document.getElementById('modifierModal').style.display = 'flex';
+}
+
+function confirmAddItem() {
+    let fp = currentMenuItem.price;
+    currentItems.push({
+        id: currentMenuItem.id,
+        name: currentMenuItem.name,
+        price: fp,
+        quantity: 1,
+        modifiers: [...selectedModifiers],
+        notes: document.getElementById('itemNote').value
+    });
+    closeModal('modifierModal');
+    renderCurrentOrder();
+    updateTotal();
+    showNotification(`${currentMenuItem.name} added to order`, 'success');
+}
+
+function renderCurrentOrder() {
+    const container = document.getElementById('orderItemsList');
+    if (!container) return;
+    if (currentItems.length === 0) {
+        container.innerHTML = '<div style="text-align:center;padding:40px;color:#64748b;"><i class="fas fa-shopping-cart"></i> No items added</div>';
+        return;
+    }
+    container.innerHTML = currentItems.map((i, idx) => `
+        <div class="order-item">
+            <div style="display:flex;justify-content:space-between;">
+                <span><strong>${i.name}</strong></span>
+                <span><strong>KSh ${(i.price * i.quantity).toFixed(2)}</strong></span>
+            </div>
+            ${i.modifiers.length ? `<div style="font-size:12px;color:#8b5cf6;margin-top:5px;"><i class="fas fa-tag"></i> ${i.modifiers.join(', ')}</div>` : ''}
+            ${i.notes ? `<div style="font-size:12px;color:#f59e0b;margin-top:5px;"><i class="fas fa-pencil-alt"></i> ${i.notes}</div>` : ''}
+            <div class="order-item-controls">
+                <button class="qty-btn" onclick="updateQty(${idx},-1)"><i class="fas fa-minus"></i></button>
+                <span style="min-width: 40px; text-align: center; font-weight: bold;">${i.quantity}</span>
+                <button class="qty-btn" onclick="updateQty(${idx},1)"><i class="fas fa-plus"></i></button>
+                <button class="delete-item-btn" onclick="deleteItem(${idx})"><i class="fas fa-trash-alt"></i></button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function updateQty(idx, d) {
+    const nq = currentItems[idx].quantity + d;
+    if (nq < 1) currentItems.splice(idx, 1);
+    else currentItems[idx].quantity = nq;
+    renderCurrentOrder();
+    updateTotal();
+}
+
+function deleteItem(idx) {
+    currentItems.splice(idx, 1);
+    renderCurrentOrder();
+    updateTotal();
+    showNotification('Item removed from order', 'success');
+}
+
+function updateTotal() {
+    const subtotal = currentItems.reduce((s, i) => s + (i.price * i.quantity), 0);
+    const cf = parseFloat(document.getElementById('containerFee')?.value) || 0;
+    const df = parseFloat(document.getElementById('deliveryFee')?.value) || 0;
+    let extra = 0;
+    if (currentOrderType === 'takeaway') extra = cf;
+    if (currentOrderType === 'delivery') extra = df;
+    const total = subtotal + extra;
+    document.getElementById('orderTotal').innerHTML = `
+        <div><i class="fas fa-receipt"></i> Subtotal: KSh ${subtotal.toFixed(2)}</div>
+        ${currentOrderType === 'takeaway' ? `<div><i class="fas fa-box"></i> Container Fee: KSh ${cf.toFixed(2)}</div>` : ''}
+        ${currentOrderType === 'delivery' ? `<div><i class="fas fa-truck"></i> Delivery Fee: KSh ${df.toFixed(2)}</div>` : ''}
+        <div class="total-amount"><i class="fas fa-money-bill-wave"></i> Total: KSh ${total.toFixed(2)}</div>
+    `;
+}
+
+function generateReceiptPreview(orderData) {
+    let subtotal = orderData.subtotal || 0;
+    if (typeof subtotal !== 'number') subtotal = parseFloat(subtotal) || 0;
+    if (subtotal === 0 && currentItems.length > 0) {
+        subtotal = currentItems.reduce((s, i) => s + (i.price * i.quantity), 0);
+    }
+    let cf = orderData.containerFee || parseFloat(document.getElementById('containerFee')?.value) || 0;
+    let df = orderData.deliveryFee || parseFloat(document.getElementById('deliveryFee')?.value) || 0;
+    if (typeof cf !== 'number') cf = parseFloat(cf) || 0;
+    if (typeof df !== 'number') df = parseFloat(df) || 0;
+    let total = subtotal;
+    if (currentOrderType === 'takeaway') total = subtotal + cf;
+    if (currentOrderType === 'delivery') total = subtotal + df;
+    
+    let itemsList = orderData.items || currentItems;
+    const itemsHtml = itemsList.map(i => {
+        let price = i.price;
+        let quantity = i.quantity;
+        if (typeof price !== 'number') price = parseFloat(price) || 0;
+        if (typeof quantity !== 'number') quantity = parseInt(quantity) || 1;
+        return `<div class="receipt-row"><span>${quantity}x ${i.name}</span><span>KSh ${(price * quantity).toFixed(2)}</span></div>`;
+    }).join('');
+    
+    let extraHtml = '';
+    if (currentOrderType === 'takeaway') extraHtml = `<div class="receipt-row"><span>Container Fee:</span><span>KSh ${cf.toFixed(2)}</span></div>`;
+    if (currentOrderType === 'delivery') extraHtml = `<div class="receipt-row"><span>Delivery Fee:</span><span>KSh ${df.toFixed(2)}</span></div>`;
+    
+    return `
+        <div style="text-align:center;">
+            <h3>🍕 BULANDA CANTEEN</h3>
+            <p><strong>${orderData.id ? `ORDER #${orderData.id}` : 'ORDER RECEIPT'}</strong></p>
+            <hr>
+            <div class="receipt-row"><span>Date:</span><span>${new Date().toLocaleString()}</span></div>
+            <div class="receipt-row"><span>Waiter:</span><span>${currentWaiter}</span></div>
+            <div class="receipt-row"><span>Customer:</span><span>${orderData.customerName || 'Guest'}</span></div>
+            <hr>
+            ${itemsHtml}
+            <hr>
+            <div class="receipt-row"><span>Subtotal:</span><span>KSh ${subtotal.toFixed(2)}</span></div>
+            ${extraHtml}
+            <div class="receipt-row receipt-total"><span>TOTAL:</span><span>KSh ${total.toFixed(2)}</span></div>
+            <hr>
+            <p>Thank you for dining with us!</p>
+            <p>Please present this receipt at payment counter</p>
+        </div>
+    `;
+}
+
+async function completeOrder() {
+    if (currentItems.length === 0) { showNotification("No items to complete", 'error'); return; }
+    document.getElementById('completeBtn').disabled = true;
+    
+    const subtotal = currentItems.reduce((s, i) => s + (i.price * i.quantity), 0);
+    const cf = parseFloat(document.getElementById('containerFee')?.value) || 0;
+    const df = parseFloat(document.getElementById('deliveryFee')?.value) || 0;
+    let extra = 0;
+    if (currentOrderType === 'takeaway') extra = cf;
+    if (currentOrderType === 'delivery') extra = df;
+    const total = subtotal + extra;
+    
+    let cName = "", cPhone = "";
+    if (currentOrderType === 'delivery') {
+        cName = document.getElementById('customerName').value || "Guest";
+        cPhone = document.getElementById('customerPhone').value || "";
+    } else if (currentOrderType === 'dine_in' && selectedTable) {
+        cName = `Table ${selectedTable.number}`;
+    } else {
+        cName = "Takeaway Customer";
+    }
+    
+    const orderData = {
+        waiter: currentWaiter,
+        tableId: selectedTable?.id || 0,
+        customerName: cName,
+        customerPhone: cPhone,
+        items: currentItems.map(i => ({ name: i.name, price: i.price, quantity: i.quantity, modifiers: i.modifiers || [] })),
+        orderType: currentOrderType,
+        total: total,
+        subtotal: subtotal,
+        containerFee: cf,
+        deliveryFee: df
+    };
+    
+    try {
+        let response, savedOrder;
+        if (editingOrderId) {
+            response = await fetch(`/api/orders/${editingOrderId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(orderData)
+            });
+            savedOrder = await response.json();
+            showNotification(`Order #${editingOrderId} updated!`, 'success');
+            editingOrderId = null;
+        } else {
+            response = await fetch('/api/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(orderData)
+            });
+            savedOrder = await response.json();
+            showNotification(`Order #${savedOrder.id} completed!`, 'success');
+        }
+        
+        completedOrderData = { 
+            ...orderData, 
+            id: savedOrder?.id, 
+            customerName: cName,
+            subtotal: parseFloat(subtotal),
+            containerFee: parseFloat(cf),
+            deliveryFee: parseFloat(df)
+        };
+        document.getElementById('receiptPreview').innerHTML = generateReceiptPreview(completedOrderData);
+        document.getElementById('receiptModal').style.display = 'flex';
+        
+        currentItems = [];
+        renderCurrentOrder();
+        updateTotal();
+        loadOpenOrders();
+        loadMyOrderHistory();
+        
+        showOrderTypeSelector();
+        
+    } catch(e) {
+        showNotification('Failed to save order', 'error');
+        console.error(e);
+    }
+    document.getElementById('completeBtn').disabled = false;
+}
+
+function printReceipt(type) {
+    if (!completedOrderData) return;
+    const previewHtml = document.getElementById('receiptPreview').innerHTML;
+    const title = type === 'kitchen' ? 'Kitchen Receipt' : 'Customer Receipt';
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+        <html>
+            <head>
+                <title>${title}</title>
+                <style>
+                    body { font-family: monospace; padding: 20px; max-width: 400px; margin: 0 auto; }
+                    @media print { body { margin: 0; padding: 20px; } }
+                </style>
+            </head>
+            <body>${previewHtml}</body>
+        </html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+    printWindow.close();
+    showNotification(`${title} printed successfully`, 'success');
+}
+
+function closeReceiptModal() {
+    document.getElementById('receiptModal').style.display = 'none';
+    completedOrderData = null;
+}
+
+async function viewOrderDetails(id) {
+    const response = await fetch('/api/orders');
+    const allOrders = await response.json();
+    const order = allOrders.find(o => o.id === id);
+    if (!order) return;
+    
+    const items = (order.items || []).map(i => `<div class="receipt-row"><span>${i.quantity}x ${i.item_name || i.name}</span><span>KSh ${i.item_price || i.price}</span></div>`).join('');
+    document.getElementById('orderDetailsContent').innerHTML = `
+        <div class="receipt-paper">
+            <div style="text-align:center;">
+                <h3>🍕 BULANDA CANTEEN</h3>
+                <p><strong>ORDER #${order.id}</strong></p>
+                <hr>
+                <div class="receipt-row"><span>Status:</span><span>${order.status || 'pending'}</span></div>
+                <div class="receipt-row"><span>Waiter:</span><span>${order.waiter}</span></div>
+                <div class="receipt-row"><span>Type:</span><span>${order.order_type}</span></div>
+                <div class="receipt-row"><span>Customer:</span><span>${order.customer_name}</span></div>
+                <div class="receipt-row"><span>Time:</span><span>${new Date(order.created_at).toLocaleString()}</span></div>
+                <hr>
+                ${items}
+                <hr>
+                <div class="receipt-row receipt-total"><span>TOTAL:</span><span>KSh ${parseFloat(order.total).toFixed(2)}</span></div>
+            </div>
+        </div>
+    `;
+    window.currentViewOrderId = id;
+    document.getElementById('orderDetailsModal').style.display = 'flex';
+}
+
+function reprintFromDetails() { 
+    closeModal('orderDetailsModal');
+    setTimeout(() => {
+        reprintFromHistory(window.currentViewOrderId);
+    }, 200);
+}
+
+function reprintFromHistory(orderId) {
+    const order = waiterOrders.find(o => o.id === orderId);
+    if (!order) return;
+    completedOrderData = {
+        id: order.id,
+        customerName: order.customer_name,
+        items: (order.items || []).map(i => ({ 
+            name: i.item_name || i.name, 
+            price: parseFloat(i.item_price || i.price || 0), 
+            quantity: parseInt(i.quantity) || 1 
+        })),
+        subtotal: parseFloat(order.subtotal) || parseFloat(order.total) || 0,
+        containerFee: parseFloat(order.container_fee) || 0,
+        deliveryFee: parseFloat(order.delivery_fee) || 0
+    };
+    document.getElementById('receiptPreview').innerHTML = generateReceiptPreview(completedOrderData);
+    document.getElementById('receiptModal').style.display = 'flex';
+}
+
+setInterval(() => { if (currentWaiter) loadOpenOrders(); }, 10000);
+</script>
+</body>
+</html>

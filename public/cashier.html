@@ -1,1449 +1,405 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Cashier POS - Smart Eat</title>
+    <title>Cashier POS - Smart Eat POS</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: 'Inter', sans-serif;
-            background: #f0f2f5;
-            padding: 20px;
-        }
-        .app { max-width: 1600px; margin: 0 auto; }
-        
-        /* Login */
-        .login-container {
-            background: white;
-            border-radius: 16px;
-            padding: 40px;
-            max-width: 450px;
-            margin: 60px auto;
-            text-align: center;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
-        }
-        .login-container h2 { font-size: 24px; margin-bottom: 25px; color: #1e293b; }
-        .login-container select, .login-container input {
-            width: 100%;
-            padding: 12px;
-            margin: 10px 0;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            font-size: 14px;
-        }
-        .pin-input { text-align: center; letter-spacing: 8px; font-size: 18px; }
-        .login-btn {
-            background: #3b82f6;
-            color: white;
-            border: none;
-            padding: 12px;
-            border-radius: 8px;
-            font-size: 16px;
-            cursor: pointer;
-            width: 100%;
-            margin-top: 15px;
-        }
-        .error { color: #dc2626; margin-top: 10px; font-size: 13px; }
-        
-        /* Shift Popup */
-        .shift-popup {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.6);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 2000;
-        }
-        .shift-popup-content {
-            background: white;
-            border-radius: 20px;
-            padding: 35px;
-            text-align: center;
-            width: 400px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
-        }
-        .shift-popup-content h3 { margin-bottom: 20px; color: #1e293b; font-size: 24px; }
-        .shift-popup-content p { margin-bottom: 25px; color: #64748b; }
-        .shift-popup-content button {
-            background: #10b981;
-            color: white;
-            border: none;
-            padding: 12px 24px;
-            border-radius: 10px;
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: bold;
-            margin: 8px;
-        }
-        .shift-popup-content .danger-btn { background: #ef4444; }
-        .shift-popup-content .secondary-btn { background: #64748b; }
-        
-        /* Header */
-        .header {
-            background: white;
-            border-radius: 12px;
-            padding: 15px 25px;
-            margin-bottom: 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-        .shift-status {
-            background: #e0e7ff;
-            padding: 6px 14px;
-            border-radius: 20px;
-            font-size: 13px;
-        }
-        .shift-status.active { background: #d1fae5; color: #065f46; }
-        .logout-btn {
-            background: #ef4444;
-            color: white;
-            border: none;
-            padding: 8px 20px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: bold;
-        }
-        
-        /* Stats */
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 15px;
-            margin-bottom: 20px;
-        }
-        .stat-card {
-            background: white;
-            border-radius: 12px;
-            padding: 15px;
-            text-align: center;
-        }
-        .stat-number { font-size: 22px; font-weight: bold; color: #3b82f6; }
-        .stat-label { font-size: 11px; color: #64748b; margin-top: 5px; }
-        
-        /* Tabs */
-        .tabs {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-        }
-        .tab-btn {
-            background: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 8px;
-            cursor: pointer;
-        }
-        .tab-btn.active { background: #3b82f6; color: white; }
-        
-        /* Waiters Grid */
-        .waiters-grid {
-            display: flex;
-            gap: 15px;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-        }
-        .waiter-card {
-            background: white;
-            border-radius: 12px;
-            padding: 12px 20px;
-            cursor: pointer;
-            position: relative;
-            transition: all 0.2s;
-        }
-        .waiter-card.active {
-            background: #3b82f6;
-            color: white;
-        }
-        .waiter-card .badge {
-            position: absolute;
-            top: -8px;
-            right: -8px;
-            background: #ef4444;
-            color: white;
-            border-radius: 20px;
-            padding: 2px 8px;
-            font-size: 11px;
-        }
-        
-        /* Main Layout */
-        .main-layout {
-            display: grid;
-            grid-template-columns: 1fr 450px;
-            gap: 20px;
-        }
-        
-        /* Orders Panel */
-        .orders-panel {
-            background: white;
-            border-radius: 12px;
-            padding: 20px;
-        }
-        .filters-row {
-            display: flex;
-            gap: 12px;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-        }
-        .search-input, .filter-select, .date-input {
-            padding: 10px 12px;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-        }
-        .search-input { flex: 2; }
-        
-        .orders-container {
-            max-height: 600px;
-            overflow-y: auto;
-        }
-        .date-separator {
-            background: #dbeafe;
-            padding: 10px 15px;
-            margin: 15px 0 10px 0;
-            font-weight: bold;
-            font-size: 14px;
-            color: #1e40af;
-            border-radius: 8px;
-            border-left: 4px solid #3b82f6;
-        }
-        .order-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 12px;
-            margin-bottom: 8px;
-            background: #f8fafc;
-            border-radius: 10px;
-            cursor: pointer;
-            transition: all 0.2s;
-            border-left: 3px solid transparent;
-        }
-        .order-row:hover { background: #f1f5f9; }
-        .order-row.selected { background: #e0e7ff; border-left-color: #3b82f6; }
-        .order-info { flex: 1; cursor: pointer; }
-        .order-id { font-weight: bold; font-size: 14px; }
-        .order-customer { font-size: 12px; color: #64748b; }
-        .order-amount { font-weight: bold; font-size: 14px; }
-        .reprint-btn {
-            background: #8b5cf6;
-            color: white;
-            border: none;
-            padding: 6px 12px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 11px;
-            margin-left: 10px;
-        }
-        .status-badge {
-            display: inline-block;
-            padding: 4px 10px;
-            border-radius: 20px;
-            font-size: 11px;
-        }
-        .status-pending { background: #fef3c7; color: #d97706; }
-        .status-paid { background: #d1fae5; color: #065f46; }
-        .status-partial { background: #fed7aa; color: #c2410c; }
-        .status-voided { background: #fee2e2; color: #dc2626; }
-        
-        /* Payment Panel */
-        .payment-panel {
-            background: white;
-            border-radius: 12px;
-            padding: 20px;
-            position: sticky;
-            top: 20px;
-            max-height: calc(100vh - 40px);
-            overflow-y: auto;
-        }
-        .order-summary {
-            background: #f8fafc;
-            border-radius: 10px;
-            padding: 15px;
-            margin-bottom: 20px;
-        }
-        .items-list {
-            max-height: 200px;
-            overflow-y: auto;
-            margin: 10px 0;
-        }
-        .item-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 6px 0;
-            font-size: 13px;
-            border-bottom: 1px solid #e2e8f0;
-        }
-        .payment-methods {
-            display: flex;
-            gap: 10px;
-            margin: 15px 0;
-        }
-        .method-btn {
-            flex: 1;
-            padding: 12px;
-            background: #f1f5f9;
-            border: 2px solid transparent;
-            border-radius: 8px;
-            cursor: pointer;
-            text-align: center;
-            font-weight: 500;
-        }
-        .method-btn.selected { border-color: #3b82f6; background: #eff6ff; }
-        .amount-input {
-            width: 100%;
-            padding: 14px;
-            border: 2px solid #e2e8f0;
-            border-radius: 10px;
-            margin: 10px 0;
-            font-size: 18px;
-            text-align: center;
-        }
-        .action-buttons {
-            display: flex;
-            gap: 10px;
-            margin-top: 20px;
-            flex-wrap: wrap;
-        }
-        .pay-btn {
-            flex: 1;
-            background: #10b981;
-            color: white;
-            border: none;
-            padding: 14px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: bold;
-        }
-        .void-btn { background: #ef4444; }
-        .split-btn { background: #8b5cf6; }
-        
-        /* Modal */
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.5);
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-        }
-        .modal-content {
-            background: white;
-            border-radius: 16px;
-            padding: 25px;
-            width: 480px;
-            max-height: 80vh;
-            overflow-y: auto;
-        }
-        .reason-list { margin: 15px 0; }
-        .reason-option {
-            padding: 10px;
-            margin: 5px 0;
-            background: #f1f5f9;
-            border-radius: 8px;
-            cursor: pointer;
-        }
-        .reason-option.selected { background: #3b82f6; color: white; }
-        .split-person-row {
-            display: flex;
-            gap: 10px;
-            margin: 8px 0;
-            align-items: center;
-        }
-        .notification {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            background: #1e293b;
-            color: white;
-            padding: 12px 20px;
-            border-radius: 8px;
-            z-index: 1000;
-        }
-        .summary-card {
-            background: #f8fafc;
-            padding: 20px;
-            border-radius: 12px;
-            margin-bottom: 20px;
-        }
-        .summary-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 10px 0;
-            border-bottom: 1px solid #e2e8f0;
-        }
-        .print-summary-btn {
-            background: #3b82f6;
-            color: white;
-            border: none;
-            padding: 12px 20px;
-            border-radius: 8px;
-            cursor: pointer;
-            width: 100%;
-            font-weight: bold;
-            margin-top: 10px;
-        }
-        .receipt-content {
-            font-family: monospace;
-            font-size: 12px;
-            line-height: 1.5;
-        }
-        .detail-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 8px 0;
-            border-bottom: 1px solid #e2e8f0;
-        }
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Inter',sans-serif;background:#f0f2f5;padding:20px}
+        .app{max-width:1600px;margin:0 auto}
+        .login-container{background:#fff;border-radius:16px;padding:40px;max-width:450px;margin:60px auto;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,0.1)}
+        .login-container h2{font-size:24px;margin-bottom:25px;color:#1e293b}
+        .login-container select,.login-container input{width:100%;padding:12px;margin:10px 0;border:1px solid #e2e8f0;border-radius:8px;font-size:14px}
+        .pin-input{text-align:center;letter-spacing:8px;font-size:18px}
+        .login-btn{background:#3b82f6;color:#fff;border:none;padding:12px;border-radius:8px;font-size:16px;cursor:pointer;width:100%;margin-top:15px}
+        .error{color:#dc2626;margin-top:10px}
+        .shift-popup{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);display:flex;justify-content:center;align-items:center;z-index:2000}
+        .shift-popup-content{background:#fff;border-radius:20px;padding:35px;text-align:center;width:400px}
+        .shift-popup-content button{background:#10b981;color:#fff;border:none;padding:12px 24px;border-radius:10px;cursor:pointer;margin:8px}
+        .shift-popup-content .danger-btn{background:#ef4444}
+        .header{background:#fff;border-radius:12px;padding:15px 25px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
+        .shift-status{background:#e0e7ff;padding:6px 14px;border-radius:20px;font-size:13px}
+        .shift-status.active{background:#d1fae5;color:#065f46}
+        .logout-btn{background:#ef4444;color:#fff;border:none;padding:8px 20px;border-radius:8px;cursor:pointer}
+        .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-bottom:20px}
+        .stat-card{background:#fff;border-radius:12px;padding:15px;text-align:center}
+        .stat-number{font-size:22px;font-weight:bold;color:#3b82f6}
+        .stat-label{font-size:11px;color:#64748b;margin-top:5px}
+        .tabs{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+        .tab-btn{background:#fff;border:none;padding:10px 20px;border-radius:8px;cursor:pointer}
+        .tab-btn.active{background:#3b82f6;color:#fff}
+        .waiters-grid{display:flex;gap:15px;margin-bottom:20px;flex-wrap:wrap}
+        .waiter-card{background:#fff;border-radius:12px;padding:12px 20px;cursor:pointer;position:relative}
+        .waiter-card.active{background:#3b82f6;color:#fff}
+        .waiter-card .badge{position:absolute;top:-8px;right:-8px;background:#ef4444;color:#fff;border-radius:20px;padding:2px 8px;font-size:11px}
+        .main-layout{display:grid;grid-template-columns:1fr 450px;gap:20px}
+        .orders-panel{background:#fff;border-radius:12px;padding:20px}
+        .filters-row{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+        .search-input,.filter-select,.date-input{padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px}
+        .search-input{flex:2}
+        .orders-container{max-height:600px;overflow-y:auto}
+        .date-separator{background:#dbeafe;padding:10px 15px;margin:15px 0 10px;font-weight:bold;color:#1e40af;border-radius:8px;border-left:4px solid #3b82f6}
+        .order-row{display:flex;justify-content:space-between;align-items:center;padding:12px;margin-bottom:8px;background:#f8fafc;border-radius:10px;cursor:pointer;border-left:3px solid transparent}
+        .order-row:hover{background:#f1f5f9}
+        .order-row.selected{background:#e0e7ff;border-left-color:#3b82f6}
+        .order-info{flex:1;cursor:pointer}
+        .order-id{font-weight:bold;font-size:14px}
+        .order-customer{font-size:12px;color:#64748b}
+        .order-amount{font-weight:bold;font-size:14px}
+        .reprint-btn{background:#8b5cf6;color:#fff;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:11px;margin-left:10px}
+        .status-badge{display:inline-block;padding:4px 10px;border-radius:20px;font-size:11px}
+        .status-pending{background:#fef3c7;color:#d97706}
+        .status-paid{background:#d1fae5;color:#065f46}
+        .status-partial{background:#fed7aa;color:#c2410c}
+        .status-voided{background:#fee2e2;color:#dc2626}
+        .payment-panel{background:#fff;border-radius:12px;padding:20px;position:sticky;top:20px;max-height:calc(100vh-40px);overflow-y:auto}
+        .order-summary{background:#f8fafc;border-radius:10px;padding:15px;margin-bottom:20px}
+        .items-list{max-height:200px;overflow-y:auto;margin:10px 0}
+        .item-row{display:flex;justify-content:space-between;padding:6px 0;font-size:13px;border-bottom:1px solid #e2e8f0}
+        .payment-methods{display:flex;gap:10px;margin:15px 0}
+        .method-btn{flex:1;padding:12px;background:#f1f5f9;border:2px solid transparent;border-radius:8px;cursor:pointer;text-align:center;font-weight:500}
+        .method-btn.selected{border-color:#3b82f6;background:#eff6ff;color:#3b82f6}
+        .amount-input{width:100%;padding:14px;border:2px solid #e2e8f0;border-radius:10px;margin:10px 0;font-size:18px;text-align:center}
+        .action-buttons{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+        .pay-btn{flex:1;background:#10b981;color:#fff;border:none;padding:14px;border-radius:8px;cursor:pointer;font-weight:bold}
+        .void-btn{background:#ef4444}
+        .split-btn{background:#8b5cf6}
+        .modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);justify-content:center;align-items:center;z-index:1000}
+        .modal-content{background:#fff;border-radius:20px;padding:30px;width:500px;max-height:85vh;overflow-y:auto}
+        .modal-buttons{display:flex;gap:15px;margin-top:20px}
+        .modal-buttons button{flex:1;padding:12px;border:none;border-radius:10px;cursor:pointer;font-weight:500}
+        .btn-confirm{background:#10b981;color:#fff}
+        .btn-cancel{background:#64748b;color:#fff}
+        .btn-danger{background:#ef4444;color:#fff}
+        .reason-list{margin:15px 0}
+        .reason-option{padding:12px;margin:8px 0;background:#f1f5f9;border-radius:10px;cursor:pointer}
+        .reason-option.selected{background:#3b82f6;color:#fff}
+        .split-person-row{display:flex;gap:10px;margin:10px 0;align-items:center}
+        .split-person-row input{flex:1;padding:10px;border:1px solid #e2e8f0;border-radius:8px}
+        .notification{position:fixed;bottom:20px;right:20px;background:#1e293b;color:#fff;padding:12px 20px;border-radius:8px;z-index:1000}
+        .summary-card{background:#f8fafc;padding:20px;border-radius:12px;margin-bottom:20px}
+        .summary-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #e2e8f0}
+        .print-summary-btn{background:#3b82f6;color:#fff;border:none;padding:12px;border-radius:8px;cursor:pointer;width:100%;margin-top:10px}
+        .receipt-content{font-family:monospace;font-size:12px;line-height:1.5}
+        .detail-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #e2e8f0}
+        .mpesa-section{background:#f8fafc;padding:15px;border-radius:10px;margin:10px 0}
     </style>
 </head>
 <body>
-    <div id="app">
-        <!-- Login -->
-        <div id="loginScreen" class="login-container">
-            <h2>💰 Cashier Login</h2>
-            <select id="cashierSelect">
-                <option value="">Select Cashier</option>
-                <option value="John Cashier">John Cashier (PIN: 5555)</option>
-                <option value="Mary Cashier">Mary Cashier (PIN: 6666)</option>
-                <option value="Peter Cashier">Peter Cashier (PIN: 7777)</option>
-            </select>
-            <input type="password" id="pinInput" class="pin-input" placeholder="PIN" maxlength="4">
-            <button class="login-btn" onclick="login()">Login →</button>
-            <div id="loginError" class="error"></div>
-        </div>
-
-        <!-- Main App -->
-        <div id="mainApp" style="display:none;">
-            <div class="header">
-                <h2>💰 Cashier POS</h2>
-                <div>
-                    <span class="cashier-info" id="cashierNameDisplay"></span>
-                    <span id="shiftStatusDisplay" class="shift-status">⭕ No Active Shift</span>
-                    <button class="logout-btn" onclick="showLogoutOptions()">Logout</button>
-                </div>
-            </div>
-
-            <div class="stats-grid">
-                <div class="stat-card"><div class="stat-number" id="shiftBalance">KSh 0</div><div class="stat-label">Shift Balance</div></div>
-                <div class="stat-card"><div class="stat-number" id="pendingCount">0</div><div class="stat-label">Pending</div></div>
-                <div class="stat-card"><div class="stat-number" id="todaySales">KSh 0</div><div class="stat-label">Today's Sales</div></div>
-                <div class="stat-card"><div class="stat-number" id="voidCount">0</div><div class="stat-label">Voids Today</div></div>
-            </div>
-
-            <!-- Waiters Tabs -->
-            <div class="waiters-grid" id="waitersGrid"></div>
-
-            <div class="tabs">
-                <button class="tab-btn active" onclick="switchTab('pending')">📋 Pending Orders</button>
-                <button class="tab-btn" onclick="switchTab('paid')">✅ Paid Orders</button>
-                <button class="tab-btn" onclick="switchTab('voided')">⚠️ Voided Orders</button>
-                <button class="tab-btn" onclick="switchTab('summary')">📊 Shift Summary</button>
-            </div>
-
-            <!-- Main Layout -->
-            <div class="main-layout">
-                <div class="orders-panel">
-                    <div class="filters-row">
-                        <input type="text" id="searchInput" class="search-input" placeholder="Search by Order # or Customer..." onkeyup="filterOrders()">
-                        <input type="date" id="dateFilter" class="date-input" onchange="filterOrders()">
-                    </div>
-                    <div class="orders-container" id="ordersContainer"></div>
-                </div>
-                <div id="paymentPanel" class="payment-panel" style="display:none;"></div>
-            </div>
-        </div>
+<div id="app">
+    <div id="loginScreen" class="login-container">
+        <h2>💰 Cashier Login - Smart Eat POS</h2>
+        <select id="cashierSelect"><option value="">Loading cashiers...</option></select>
+        <input type="password" id="pinInput" class="pin-input" placeholder="PIN" maxlength="4">
+        <button class="login-btn" onclick="login()">Login →</button>
+        <div id="loginError" class="error"></div>
     </div>
-
-    <!-- Start Shift Popup -->
-    <div id="startShiftPopup" class="shift-popup" style="display:none;">
-        <div class="shift-popup-content">
-            <h3>🕐 Start Your Shift</h3>
-            <p id="startShiftCashier"></p>
-            <button onclick="startShift()">Start Shift →</button>
+    <div id="mainApp" style="display:none;">
+        <div class="header"><h2>💰 Cashier POS</h2><div><span id="cashierNameDisplay"></span><span id="shiftStatusDisplay" class="shift-status">⭕ No Active Shift</span><button class="logout-btn" onclick="showLogoutOptions()">Logout</button></div></div>
+        <div class="stats-grid"><div class="stat-card"><div class="stat-number" id="shiftBalance">KSh 0</div><div class="stat-label">Shift Balance</div></div><div class="stat-card"><div class="stat-number" id="pendingCount">0</div><div class="stat-label">Pending</div></div><div class="stat-card"><div class="stat-number" id="todaySales">KSh 0</div><div class="stat-label">Today's Sales</div></div><div class="stat-card"><div class="stat-number" id="voidCount">0</div><div class="stat-label">Voids Today</div></div></div>
+        <div class="waiters-grid" id="waitersGrid"></div>
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('pending')">📋 Pending</button>
+            <button class="tab-btn" onclick="switchTab('paid')">✅ Paid</button>
+            <button class="tab-btn" onclick="switchTab('voided')">⚠️ Voided</button>
+            <button class="tab-btn" onclick="switchTab('summary')">📊 Summary</button>
+            <button class="tab-btn" onclick="openDuesWindow()">💰 Dues Mgmt</button>
         </div>
+        <div class="main-layout"><div class="orders-panel"><div class="filters-row"><input type="text" id="searchInput" class="search-input" placeholder="Search..." onkeyup="filterOrders()"><input type="date" id="dateFilter" class="date-input" onchange="filterOrders()"></div><div class="orders-container" id="ordersContainer"></div></div><div id="paymentPanel" class="payment-panel" style="display:none;"></div></div>
     </div>
+</div>
+<div id="startShiftPopup" class="shift-popup" style="display:none;"><div class="shift-popup-content"><h3>🕐 Start Your Shift</h3><p id="startShiftCashier"></p><button onclick="startShift()">Start Shift →</button></div></div>
+<div id="continueShiftPopup" class="shift-popup" style="display:none;"><div class="shift-popup-content"><h3>🔄 Continue Previous Shift?</h3><p id="continueShiftInfo"></p><button onclick="continueShift()">Continue</button><button onclick="endShiftAndStartNew()" class="danger-btn">End & Start New</button></div></div>
+<div id="logoutOptionsPopup" class="shift-popup" style="display:none;"><div class="shift-popup-content"><h3>🚪 Logout Options</h3><button onclick="logoutWithEndShift()">End Shift & Logout</button><button onclick="logoutWithoutEndShift()">Logout (Keep Shift)</button><button onclick="closeLogoutPopup()">Cancel</button></div></div>
+<div id="paymentModal" class="modal"><div class="modal-content"><h3>💰 Process Payment</h3><p id="paymentModalInfo"></p><input type="number" id="paymentAmount" class="amount-input" placeholder="Enter amount" step="1" oninput="calculateChange()"><div id="changeDisplay" class="change-display"></div><div class="payment-methods"><div class="method-btn" onclick="selectModalMethod('cash')">💵 Cash</div><div class="method-btn" onclick="selectModalMethod('mpesa')">📱 M-Pesa</div><div class="method-btn" onclick="selectModalMethod('card')">💳 Card</div></div><div id="modalMpesaSection" class="mpesa-section" style="display:none;"><input type="text" id="modalMpesaNumber" placeholder="Phone Number / Customer Name" class="amount-input"><input type="text" id="modalMpesaRef" placeholder="Transaction Ref (optional)" class="amount-input"></div><div class="modal-buttons"><button onclick="confirmModalPayment()" class="btn-confirm">Confirm Payment</button><button onclick="closeModal('paymentModal')" class="btn-cancel">Cancel</button></div></div></div>
+<div id="splitModal" class="modal"><div class="modal-content"><h3>💰 Split Bill</h3><div id="splitPersonsList" style="max-height:200px;overflow-y:auto"></div><button onclick="addSplitPerson()" style="margin-top:10px;background:#8b5cf6;color:#fff;padding:10px 20px;border:none;border-radius:8px;cursor:pointer">+ Add Person</button><div id="splitTotalDisplay" style="margin:15px 0;padding:10px;background:#f8fafc;border-radius:8px"></div><div class="modal-buttons"><button onclick="applySplit()" class="btn-confirm">Apply Split</button><button onclick="closeModal('splitModal')" class="btn-cancel">Cancel</button></div></div></div>
+<div id="voidModal" class="modal"><div class="modal-content"><h3>⚠️ Void Order</h3><label>Reason for void:</label><div class="reason-list" id="reasonList"></div><input type="text" id="otherReason" placeholder="Specify reason" style="width:100%;padding:12px;margin:10px 0;border:1px solid #e2e8f0;border-radius:8px"><label>Manager PIN (approval required):</label><input type="password" id="managerPin" placeholder="Enter manager PIN" class="amount-input"><div class="modal-buttons"><button onclick="confirmVoid()" class="btn-danger">Confirm Void</button><button onclick="closeModal('voidModal')" class="btn-cancel">Cancel</button></div></div></div>
+<div id="viewOrderModal" class="modal"><div class="modal-content"><h3>📋 Order Details</h3><div id="viewOrderContent"></div><div class="modal-buttons"><button onclick="closeModal('viewOrderModal')" class="btn-cancel">Close</button></div></div></div>
+<div id="receiptModal" class="modal"><div class="modal-content"><h3>🧾 Payment Receipt</h3><div id="receiptContent" class="receipt-content" style="background:#f8fafc;padding:20px;border-radius:10px"></div><div class="modal-buttons"><button onclick="printReceipt()" class="btn-confirm">🖨️ Print</button><button onclick="closeModal('receiptModal')" class="btn-cancel">Close</button></div></div></div>
+<div id="notification"></div>
 
-    <!-- Continue Shift Popup -->
-    <div id="continueShiftPopup" class="shift-popup" style="display:none;">
-        <div class="shift-popup-content">
-            <h3>🔄 Continue Previous Shift?</h3>
-            <p id="continueShiftInfo"></p>
-            <button onclick="continueShift()">Continue Shift</button>
-            <button onclick="endShiftAndStartNew()" class="danger-btn">End Shift & Start New</button>
-        </div>
-    </div>
+<script>
+// ========== SESSION TIMEOUT - MUST BE FIRST ==========
+let sessionTimeout;
+const SESSION_DURATION = 5 * 60 * 1000;
 
-    <!-- Logout Options Popup -->
-    <div id="logoutOptionsPopup" class="shift-popup" style="display:none;">
-        <div class="shift-popup-content">
-            <h3>🚪 Logout Options</h3>
-            <p>How would you like to proceed?</p>
-            <button onclick="logoutWithEndShift()">🔚 End Shift & Logout</button>
-            <button onclick="logoutWithoutEndShift()" class="secondary-btn">📝 Logout (Keep Shift Active)</button>
-            <button onclick="closeLogoutPopup()" style="background:#64748b;">Cancel</button>
-        </div>
-    </div>
+function resetSessionTimeout() {
+    if (sessionTimeout) clearTimeout(sessionTimeout);
+    sessionTimeout = setTimeout(function() {
+        localStorage.removeItem("cashier_logged_in");
+        localStorage.removeItem("cashier_name");
+        window.location.href = "/cashier.html";
+        alert("Session expired. Please login again.");
+    }, SESSION_DURATION);
+}
 
-    <!-- Payment Modal -->
-    <div id="paymentModal" class="modal">
-        <div class="modal-content">
-            <h3 id="paymentModalTitle">💰 Process Payment</h3>
-            <p id="paymentModalInfo"></p>
-            <input type="number" id="paymentAmount" class="amount-input" placeholder="Enter amount" step="1" oninput="calculateChange()">
-            <div id="changeDisplay" style="text-align:center; font-size:14px; color:#64748b; margin-top:5px;"></div>
-            <div class="payment-methods">
-                <div class="method-btn" onclick="selectModalMethod('cash')">💵 Cash</div>
-                <div class="method-btn" onclick="selectModalMethod('mpesa')">📱 M-Pesa</div>
-                <div class="method-btn" onclick="selectModalMethod('card')">💳 Card</div>
-            </div>
-            <div id="modalMpesaSection" style="display:none;">
-                <input type="text" id="modalMpesaNumber" placeholder="Phone Number / Customer Name" class="amount-input">
-                <input type="text" id="modalMpesaRef" placeholder="Transaction Ref (optional)" class="amount-input">
-            </div>
-            <div class="action-buttons" style="margin-top:15px;">
-                <button onclick="confirmModalPayment()" class="pay-btn">Confirm Payment</button>
-                <button onclick="closeModal('paymentModal')" style="background:#64748b; color:white; padding:12px; border:none; border-radius:8px;">Cancel</button>
-            </div>
-        </div>
-    </div>
+function startSessionTimer() {
+    resetSessionTimeout();
+    const events = ['click', 'mousemove', 'keypress', 'scroll', 'touchstart'];
+    events.forEach(event => document.addEventListener(event, resetSessionTimeout));
+}
+// ========== END SESSION TIMEOUT ==========
 
-    <!-- Split Modal -->
-    <div id="splitModal" class="modal">
-        <div class="modal-content">
-            <h3>💰 Split Bill</h3>
-            <div id="splitPersonsList"></div>
-            <button onclick="addSplitPerson()" style="margin-top:10px; background:#8b5cf6; color:white; padding:10px; border:none; border-radius:8px;">+ Add Person</button>
-            <div id="splitTotalDisplay" style="margin:15px 0; padding:10px; background:#f8fafc; border-radius:8px;"></div>
-            <div class="action-buttons" style="margin-top:15px;">
-                <button onclick="applySplit()" class="pay-btn">Apply Split</button>
-                <button onclick="closeModal('splitModal')" style="background:#64748b; color:white; padding:12px; border:none; border-radius:8px;">Cancel</button>
-            </div>
-        </div>
-    </div>
 
-    <!-- Void Modal -->
-    <div id="voidModal" class="modal">
-        <div class="modal-content">
-            <h3>⚠️ Void Order</h3>
-            <label>Reason:</label>
-            <div class="reason-list" id="reasonList"></div>
-            <input type="text" id="otherReason" placeholder="Specify reason" style="display:none; width:100%; padding:10px; margin:10px 0; border:1px solid #e2e8f0; border-radius:8px;">
-            <label>Manager PIN:</label>
-            <input type="password" id="managerPin" placeholder="Enter manager PIN" class="amount-input">
-            <button onclick="confirmVoid()" style="background:#ef4444; color:white; padding:12px; border:none; border-radius:8px; width:100%;">Confirm Void</button>
-            <button onclick="closeModal('voidModal')" style="margin-top:8px; padding:10px; width:100%;">Cancel</button>
-        </div>
-    </div>
+let currentCashier=null,currentShift=null,allOrders=[],selectedOrder=null,selectedWaiter=null,currentTab="pending",shiftTransactions=[],isProcessing=false,modalOrder=null,modalCallback=null,modalMethod="cash",splitPersons=[];
+let cashiers = {};
+let MANAGER_PIN = "";
 
-    <!-- View Order Modal (for paid/voided) -->
-    <div id="viewOrderModal" class="modal">
-        <div class="modal-content">
-            <h3>📋 Order Details</h3>
-            <div id="viewOrderContent"></div>
-            <button onclick="closeModal('viewOrderModal')" style="margin-top:15px; padding:12px; width:100%;">Close</button>
-        </div>
-    </div>
-
-    <!-- Receipt Modal -->
-    <div id="receiptModal" class="modal">
-        <div class="modal-content" style="width: 420px;">
-            <h3>🧾 Payment Receipt</h3>
-            <div id="receiptContent" class="receipt-content" style="background:#f8fafc; padding:20px; border-radius:10px;"></div>
-            <div class="action-buttons" style="margin-top:15px;">
-                <button onclick="printReceipt()" class="pay-btn" style="background:#3b82f6;">🖨️ Print</button>
-                <button onclick="closeModal('receiptModal')" style="background:#64748b; color:white; padding:12px; border:none; border-radius:8px;">Close</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="notification"></div>
-
-    <script>
-        let currentCashier = null;
-        let currentShift = null;
-        let allOrders = [];
-        let selectedOrder = null;
-        let selectedWaiter = null;
-        let currentTab = "pending";
-        let shiftTransactions = [];
-        let isProcessing = false;
-        let modalOrder = null;
-        let modalCallback = null;
-        let modalMethod = "cash";
-        let splitPersons = [];
-        
-        const cashiers = { "John Cashier": "5555", "Mary Cashier": "6666", "Peter Cashier": "7777" };
-        const MANAGER_PIN = "9999";
-        
-        // Enter key handler for login
-        document.getElementById('pinInput').addEventListener('keypress', function(event) {
-            if (event.key === 'Enter') {
-                event.preventDefault();
-                login();
-            }
+async function loadCashiers() {
+    try {
+        const response = await fetch("/api/users");
+        const users = await response.json();
+        const cashierUsers = users.filter(u => u.role === "cashier" && u.is_active === true);
+        cashiers = {};
+        cashierUsers.forEach(u => {
+            cashiers[u.full_name || u.username] = u.pin_code;
         });
-        
-        // Also add enter key for cashier select (optional)
-        document.getElementById('cashierSelect').addEventListener('keypress', function(event) {
-            if (event.key === 'Enter') {
-                event.preventDefault();
-                document.getElementById('pinInput').focus();
-            }
-        });
-        
-        // Load data
-        function loadOrders() {
-            const pending = JSON.parse(localStorage.getItem('pending_orders') || '[]');
-            const completed = JSON.parse(localStorage.getItem('completed_orders') || '[]');
-            const voided = JSON.parse(localStorage.getItem('voided_orders') || '[]');
-            allOrders = [...pending, ...completed, ...voided];
-            renderStats();
-            renderWaiters();
-            filterOrders();
+        const select = document.getElementById("cashierSelect");
+        if (select) {
+            select.innerHTML = `<option value="">Select Cashier</option>${cashierUsers.map(c => `<option value="${c.full_name || c.username}">${c.full_name || c.username} (PIN: ${c.pin_code})</option>`).join("")}`;
         }
-        
-        function saveOrders() {
-            const pending = allOrders.filter(o => o.status === 'pending_payment' || o.status === 'partial');
-            const completed = allOrders.filter(o => o.status === 'paid');
-            const voided = allOrders.filter(o => o.status === 'voided');
-            localStorage.setItem('pending_orders', JSON.stringify(pending));
-            localStorage.setItem('completed_orders', JSON.stringify(completed));
-            localStorage.setItem('voided_orders', JSON.stringify(voided));
-        }
-        
-        function renderStats() {
-            const today = new Date().toISOString().split('T')[0];
-            const todaySales = allOrders.filter(o => o.status === 'paid' && o.paidAt?.startsWith(today)).reduce((s, o) => s + o.total, 0);
-            const pending = allOrders.filter(o => o.status === 'pending_payment' || o.status === 'partial').length;
-            const voided = allOrders.filter(o => o.status === 'voided' && o.voidedAt?.startsWith(today)).length;
-            document.getElementById('todaySales').innerText = `KSh ${todaySales}`;
-            document.getElementById('pendingCount').innerText = pending;
-            document.getElementById('voidCount').innerText = voided;
-            
-            if (currentShift) {
-                const shiftSales = shiftTransactions.filter(t => t.type === 'payment' || t.type === 'partial').reduce((s, t) => s + t.amount, 0);
-                document.getElementById('shiftBalance').innerText = `KSh ${shiftSales}`;
-                if (currentShift) currentShift.balance = shiftSales;
-                localStorage.setItem(`shift_${currentCashier}`, JSON.stringify(currentShift));
-            }
-        }
-        
-        function renderWaiters() {
-            const pendingOrders = allOrders.filter(o => o.status === 'pending_payment' || o.status === 'partial');
-            const waiterMap = new Map();
-            pendingOrders.forEach(order => {
-                const waiter = order.waiter || 'Unknown';
-                waiterMap.set(waiter, (waiterMap.get(waiter) || 0) + 1);
-            });
-            
-            const container = document.getElementById('waitersGrid');
-            container.innerHTML = '<div class="waiter-card" onclick="selectWaiter(null)">📋 All Waiters</div>';
-            for (let [waiter, count] of waiterMap) {
-                container.innerHTML += `<div class="waiter-card ${selectedWaiter === waiter ? 'active' : ''}" onclick="selectWaiter('${waiter}')">👨‍🍳 ${waiter} <span class="badge">${count}</span></div>`;
-            }
-        }
-        
-        function selectWaiter(waiter) {
-            selectedWaiter = waiter;
-            renderWaiters();
-            filterOrders();
-        }
-        
-        function filterOrders() {
-            let filtered = [...allOrders];
-            
-            if (currentTab === 'pending') filtered = filtered.filter(o => o.status === 'pending_payment' || o.status === 'partial');
-            else if (currentTab === 'paid') filtered = filtered.filter(o => o.status === 'paid');
-            else if (currentTab === 'voided') filtered = filtered.filter(o => o.status === 'voided');
-            else if (currentTab === 'summary') {
-                renderShiftSummary();
-                return;
-            }
-            
-            if (selectedWaiter) filtered = filtered.filter(o => o.waiter === selectedWaiter);
-            
-            const searchTerm = document.getElementById('searchInput')?.value.toLowerCase() || '';
-            if (searchTerm) filtered = filtered.filter(o => o.id.toString().includes(searchTerm) || o.customerName.toLowerCase().includes(searchTerm));
-            
-            const dateFilter = document.getElementById('dateFilter')?.value || '';
-            if (dateFilter) filtered = filtered.filter(o => o.createdAt?.startsWith(dateFilter));
-            
-            renderOrdersByDate(filtered);
-        }
-        
-        function renderOrdersByDate(orders) {
-            const container = document.getElementById('ordersContainer');
-            if (orders.length === 0) {
-                container.innerHTML = '<div style="text-align:center; padding:40px;">No orders found</div>';
-                return;
-            }
-            
-            const grouped = {};
-            orders.forEach(order => {
-                const date = order.createdAt?.split('T')[0] || new Date(order.createdAt).toISOString().split('T')[0];
-                if (!grouped[date]) grouped[date] = [];
-                grouped[date].push(order);
-            });
-            
-            let html = '';
-            for (let date of Object.keys(grouped).sort().reverse()) {
-                html += `<div class="date-separator">📅 ${new Date(date).toLocaleDateString('en-KE', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</div>`;
-                grouped[date].forEach(order => {
-                    const dueAmount = order.status === 'paid' ? 0 : (order.total - (order.amountPaid || 0));
-                    const isSelectable = order.status === 'pending_payment' || order.status === 'partial';
-                    html += `
-                        <div class="order-row ${selectedOrder?.id === order.id ? 'selected' : ''} ${order.status === 'paid' ? 'paid' : ''}">
-                            <div class="order-info" onclick="${isSelectable ? `selectOrder(${order.id})` : `viewOrderDetails(${order.id})`}">
-                                <div class="order-id">#${order.id} - ${order.customerName}</div>
-                                <div class="order-customer">👨‍🍳 ${order.waiter || '-'} | ${order.type}</div>
-                            </div>
-                            <div>
-                                <div class="order-amount">KSh ${order.total}</div>
-                                ${dueAmount > 0 ? `<div style="font-size:11px; color:#f59e0b;">Due: KSh ${dueAmount}</div>` : ''}
-                                <span class="status-badge status-${order.status === 'partial' ? 'partial' : order.status}">${order.status === 'pending_payment' ? 'Pending' : order.status === 'partial' ? 'Partial' : order.status}</span>
-                                ${order.status === 'paid' ? `<button class="reprint-btn" onclick="event.stopPropagation(); reprintReceipt(${order.id})">🖨️ Reprint</button>` : ''}
-                            </div>
-                        </div>
-                    `;
-                });
-            }
-            container.innerHTML = html;
-        }
-        
-        function selectOrder(orderId) {
-            if (!currentShift) { showNotification("Please start your shift first"); return; }
-            if (isProcessing) { showNotification("Please wait..."); return; }
-            selectedOrder = allOrders.find(o => o.id === orderId);
-            if (selectedOrder.status === 'paid') { showNotification("Order already paid"); return; }
-            if (selectedOrder.status === 'voided') { showNotification("Order is voided"); return; }
-            displayPaymentPanel();
-            filterOrders();
-        }
-        
-        function viewOrderDetails(orderId) {
-            const order = allOrders.find(o => o.id === orderId);
-            if (!order) return;
-            
-            const itemsHtml = order.items.map(item => `
-                <div class="detail-row"><span>${item.quantity}x ${item.name}</span><span>KSh ${item.price * item.quantity}</span></div>
-                ${item.modifiers?.length ? `<div style="font-size:11px; margin-left:15px; color:#64748b;">📌 ${item.modifiers.join(', ')}</div>` : ''}
-            `).join('');
-            
-            let actionDetails = '';
-            if (order.status === 'paid') {
-                actionDetails = `
-                    <div class="detail-row"><span>💰 Processed by (Cashier):</span><span>${order.paidBy || 'Unknown'}</span></div>
-                    <div class="detail-row"><span>🕐 Payment Time:</span><span>${order.paidAt ? new Date(order.paidAt).toLocaleString() : 'N/A'}</span></div>
-                    <div class="detail-row"><span>💳 Payment Method:</span><span>${order.paymentDetails?.[0]?.method?.toUpperCase() || 'N/A'}</span></div>
-                `;
-                if (order.paymentDetails?.[0]?.method === 'mpesa' && order.mpesaDetails) {
-                    actionDetails += `<div class="detail-row"><span>📱 M-Pesa Ref:</span><span>${order.mpesaDetails.customerRef || 'N/A'}</span></div>`;
+        const manager = users.find(u => u.role === "manager" && u.is_active === true);
+        if(manager) MANAGER_PIN = manager.pin_code;
+    } catch(e) { console.error("Failed to load cashiers:", e); }
+}
+loadCashiers();
+document.getElementById('pinInput').addEventListener('keypress',e=>{if(e.key==='Enter')login();});
+async function fetchOrders(){try{const r=await fetch('/api/orders');return await r.json();}catch(e){return[];}}
+async function updateOrderStatus(id,status,paid_by,payment_method,void_reason,amount_paid){try{await fetch(`/api/orders/${id}/status`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({status,paid_by,payment_method,void_reason,amount_paid})});return true;}catch(e){return false;}}
+async function loadOrders(){allOrders=await fetchOrders();renderStats();renderWaiters();filterOrders();}
+
+    // Auto refresh orders every 2 seconds to sync with dues page
+    let lastOrdersJson = '';
+    setInterval(async function() {
+        try {
+            const response = await fetch('/api/orders');
+            const newOrders = await response.json();
+            const newOrdersJson = JSON.stringify(newOrders);
+            if (newOrdersJson !== lastOrdersJson) {
+                console.log('Orders changed, refreshing...');
+                lastOrdersJson = newOrdersJson;
+                allOrders = newOrders;
+                renderStats();
+                renderWaiters();
+                filterOrders();
+                if (selectedOrder) {
+                    const updatedOrder = allOrders.find(o => o.id === selectedOrder.id);
+                    if (updatedOrder) {
+                        selectedOrder = updatedOrder;
+                        displayPayment();
+                    }
                 }
-                if (order.change) {
-                    actionDetails += `<div class="detail-row"><span>💰 Change Given:</span><span>KSh ${order.change}</span></div>`;
-                }
-            } else if (order.status === 'voided') {
-                actionDetails = `
-                    <div class="detail-row"><span>⚠️ Voided by (Cashier):</span><span>${order.voidedBy || 'Unknown'}</span></div>
-                    <div class="detail-row"><span>🕐 Void Time:</span><span>${order.voidedAt ? new Date(order.voidedAt).toLocaleString() : 'N/A'}</span></div>
-                    <div class="detail-row"><span>📝 Reason:</span><span>${order.voidReason || 'N/A'}</span></div>
-                `;
-            }
-            
-            const paymentHistory = order.paymentHistory ? order.paymentHistory.map(p => `
-                <div class="detail-row"><span>${new Date(p.timestamp).toLocaleTimeString()}</span><span>KSh ${p.amount} (${p.method})</span></div>
-            `).join('') : '';
-            
-            document.getElementById('viewOrderContent').innerHTML = `
-                <div style="margin-bottom:15px;">
-                    <h4>Order #${order.id}</h4>
-                    <div class="detail-row"><span>👤 Customer:</span><span>${order.customerName}</span></div>
-                    <div class="detail-row"><span>👨‍🍳 Waiter:</span><span>${order.waiter || '-'}</span></div>
-                    <div class="detail-row"><span>📦 Type:</span><span>${order.type === 'dine_in' ? 'Dine In' : order.type === 'takeaway' ? 'Takeaway' : 'Delivery'}</span></div>
-                    <div class="detail-row"><span>📅 Date:</span><span>${new Date(order.createdAt).toLocaleString()}</span></div>
-                    <div class="detail-row"><span>📊 Status:</span><span class="status-badge status-${order.status === 'partial' ? 'partial' : order.status}" style="display:inline-block;">${order.status === 'pending_payment' ? 'Pending' : order.status === 'partial' ? 'Partial' : order.status}</span></div>
-                </div>
-                <hr>
-                <h4>Items Ordered</h4>
-                ${itemsHtml}
-                <hr>
-                <div class="detail-row"><span>💰 Total:</span><strong>KSh ${order.total}</strong></div>
-                ${order.amountPaid ? `<div class="detail-row"><span>💵 Amount Paid:</span><span>KSh ${order.amountPaid}</span></div>` : ''}
-                ${order.total - (order.amountPaid || 0) > 0 ? `<div class="detail-row"><span>⚠️ Due Balance:</span><span style="color:#f59e0b;">KSh ${order.total - (order.amountPaid || 0)}</span></div>` : ''}
-                ${paymentHistory ? `<div><h4>Payment History</h4>${paymentHistory}</div>` : ''}
-                <hr>
-                ${actionDetails}
-            `;
-            document.getElementById('viewOrderModal').style.display = 'flex';
-        }
-        
-        function displayPaymentPanel() {
-            if (!selectedOrder) return;
-            const due = selectedOrder.total - (selectedOrder.amountPaid || 0);
-            const itemsHtml = selectedOrder.items.map(item => `
-                <div class="item-row"><span>${item.quantity}x ${item.name}</span><span>KSh ${item.price * item.quantity}</span></div>
-                ${item.modifiers?.length ? `<div style="font-size:11px; margin-left:15px;">📌 ${item.modifiers.join(', ')}</div>` : ''}
-            `).join('');
-            
-            document.getElementById('paymentPanel').innerHTML = `
-                <div class="order-summary">
-                    <h4>Order #${selectedOrder.id}</h4>
-                    <p><strong>Customer:</strong> ${selectedOrder.customerName}</p>
-                    <p><strong>Waiter:</strong> ${selectedOrder.waiter || '-'}</p>
-                    <p><strong>Total:</strong> KSh ${selectedOrder.total}</p>
-                    ${selectedOrder.amountPaid ? `<p><strong>Already Paid:</strong> KSh ${selectedOrder.amountPaid}</p>` : ''}
-                    <p><strong>Due Balance:</strong> KSh ${due}</p>
-                    <div class="items-list">${itemsHtml}</div>
-                </div>
-                <div class="action-buttons">
-                    <button class="pay-btn" onclick="openPaymentModal(${due})">💰 Make Payment</button>
-                    <button class="pay-btn split-btn" onclick="openSplitModal()">💰 Split Bill</button>
-                    <button class="pay-btn void-btn" onclick="openVoidModal()">⚠️ Void Order</button>
-                </div>
-            `;
-            document.getElementById('paymentPanel').style.display = 'block';
-        }
-        
-        function calculateChange() {
-            const amount = parseFloat(document.getElementById('paymentAmount').value) || 0;
-            const due = modalOrder ? (modalOrder.total - (modalOrder.amountPaid || 0)) : 0;
-            if (amount > due) {
-                const change = amount - due;
-                document.getElementById('changeDisplay').innerHTML = `💰 Change: KSh ${change.toFixed(2)}`;
-            } else if (amount < due) {
-                document.getElementById('changeDisplay').innerHTML = `⚠️ Short: KSh ${(due - amount).toFixed(2)} (Partial payment)`;
-            } else {
-                document.getElementById('changeDisplay').innerHTML = `✅ Exact amount`;
-            }
-        }
-        
-        function openPaymentModal(maxAmount) {
-            modalOrder = selectedOrder;
-            modalMethod = "cash";
-            const due = selectedOrder.total - (selectedOrder.amountPaid || 0);
-            document.getElementById('paymentModalTitle').innerHTML = '💰 Process Payment';
-            document.getElementById('paymentModalInfo').innerHTML = `Order #${selectedOrder.id}<br>Due: KSh ${due}<br><small>Enter amount (overpay = change, underpay = partial)</small>`;
-            document.getElementById('paymentAmount').value = due;
-            document.getElementById('paymentAmount').max = due * 2;
-            document.getElementById('changeDisplay').innerHTML = '';
-            document.getElementById('modalMpesaSection').style.display = 'none';
-            document.getElementById('paymentModal').style.display = 'flex';
-            
-            modalCallback = () => {
-                let amount = parseFloat(document.getElementById('paymentAmount').value);
-                if (isNaN(amount) || amount <= 0) { showNotification("Enter valid amount"); return false; }
-                
-                if (modalMethod === 'mpesa') {
-                    const phone = document.getElementById('modalMpesaNumber').value;
-                    if (!phone) { showNotification("Enter phone number or customer name"); return false; }
-                }
-                
-                processPayment(amount);
-                return true;
-            };
-        }
-        
-        function selectModalMethod(method) {
-            modalMethod = method;
-            document.querySelectorAll('#paymentModal .method-btn').forEach(btn => btn.classList.remove('selected'));
-            event.target.classList.add('selected');
-            document.getElementById('modalMpesaSection').style.display = method === 'mpesa' ? 'block' : 'none';
-        }
-        
-        function confirmModalPayment() {
-            if (modalCallback) modalCallback();
-        }
-        
-        function processPayment(amount) {
-            if (isProcessing) return;
-            isProcessing = true;
-            
-            const order = modalOrder;
-            const dueBefore = order.total - (order.amountPaid || 0);
-            let change = 0;
-            let paymentType = 'payment';
-            
-            if (!order.paymentHistory) order.paymentHistory = [];
-            
-            if (amount >= dueBefore) {
-                change = amount - dueBefore;
-                order.status = 'paid';
-                order.amountPaid = order.total;
-                order.paidAt = new Date().toISOString();
-                order.paidBy = currentCashier;
-                order.paymentDetails = [{ method: modalMethod, amount: dueBefore }];
-                order.change = change;
-                
-                order.paymentHistory.push({
-                    amount: dueBefore,
-                    method: modalMethod,
-                    timestamp: new Date().toISOString(),
-                    cashier: currentCashier,
-                    change: change,
-                    type: 'final'
-                });
-                
-                let message = `Payment of KSh ${dueBefore} received.`;
-                if (change > 0) message += ` Change: KSh ${change.toFixed(2)}`;
-                showNotification(message);
-                paymentType = 'payment';
-            } else {
-                order.status = 'partial';
-                order.amountPaid = (order.amountPaid || 0) + amount;
-                order.lastPaymentAt = new Date().toISOString();
-                order.lastPaymentBy = currentCashier;
-                
-                order.paymentHistory.push({
-                    amount: amount,
-                    method: modalMethod,
-                    timestamp: new Date().toISOString(),
-                    cashier: currentCashier,
-                    type: 'partial'
-                });
-                
-                showNotification(`Partial payment of KSh ${amount} recorded. Remaining due: KSh ${order.total - order.amountPaid}`);
-                paymentType = 'partial';
-            }
-            
-            if (modalMethod === 'mpesa') {
-                order.mpesaDetails = {
-                    customerRef: document.getElementById('modalMpesaNumber').value,
-                    transactionRef: document.getElementById('modalMpesaRef').value || 'N/A'
-                };
-            }
-            
-            shiftTransactions.push({ 
-                id: Date.now(), 
-                orderId: order.id, 
-                customer: order.customerName, 
-                waiter: order.waiter, 
-                amount: amount, 
-                method: modalMethod, 
-                type: paymentType, 
-                timestamp: new Date().toISOString(),
-                change: change
-            });
-            localStorage.setItem(`shift_transactions_${currentCashier}_${currentShift?.startTime}`, JSON.stringify(shiftTransactions));
-            
-            const index = allOrders.findIndex(o => o.id === order.id);
-            allOrders[index] = order;
-            saveOrders();
-            
-            generateReceipt(order, amount, change, modalMethod);
-            
-            renderStats();
-            renderWaiters();
-            filterOrders();
-            
-            closeModal('paymentModal');
-            document.getElementById('paymentPanel').style.display = 'none';
-            selectedOrder = null;
-            isProcessing = false;
-        }
-        
-        function generateReceipt(order, amountPaid, change, method) {
-            const dueBalance = order.total - order.amountPaid;
-            
-            let receiptHtml = `
-                <div style="text-align:center;">
-                    <h3>🍕 SMART EAT RESTAURANT</h3>
-                    <p>PAYMENT RECEIPT</p>
-                    <hr>
-                    <p><strong>Receipt #: ${order.id}-${Date.now()}</strong></p>
-                    <p><strong>Date:</strong> ${new Date().toLocaleString()}</p>
-                    <p><strong>Cashier:</strong> ${currentCashier}</p>
-                    <p><strong>Order #: ${order.id}</strong></p>
-                    <p><strong>Customer:</strong> ${order.customerName}</p>
-                    <p><strong>Waiter:</strong> ${order.waiter || '-'}</p>
-                    <hr>
-                    ${order.items.map(item => `
-                        <div style="display:flex; justify-content:space-between; margin:5px 0;">
-                            <span>${item.quantity}x ${item.name}</span>
-                            <span>KSh ${item.price * item.quantity}</span>
-                        </div>
-                        ${item.modifiers?.length ? `<div style="font-size:10px; color:#666;">📌 ${item.modifiers.join(', ')}</div>` : ''}
-                    `).join('')}
-                    <hr>
-                    <div style="display:flex; justify-content:space-between;">
-                        <span>Total Bill:</span><span>KSh ${order.total}</span>
-                    </div>
-            `;
-            
-            if (order.paymentHistory && order.paymentHistory.length > 0) {
-                receiptHtml += `<div style="margin-top:10px;"><strong>Payment Breakdown:</strong></div>`;
-                order.paymentHistory.forEach((p, idx) => {
-                    receiptHtml += `<div style="display:flex; justify-content:space-between; font-size:11px;">
-                        <span>Payment ${idx+1} (${p.method.toUpperCase()}):</span>
-                        <span>KSh ${p.amount}</span>
-                    </div>`;
-                });
-            }
-            
-            receiptHtml += `
-                    <div style="display:flex; justify-content:space-between; font-weight:bold; margin-top:10px;">
-                        <span>Total Paid:</span><span>KSh ${order.amountPaid}</span>
-                    </div>
-                    ${change > 0 ? `<div style="display:flex; justify-content:space-between;"><span>Change:</span><span>KSh ${change.toFixed(2)}</span></div>` : ''}
-                    ${dueBalance > 0 ? `<div style="display:flex; justify-content:space-between; color:#f59e0b;"><span>Due Balance:</span><span>KSh ${dueBalance}</span></div>` : ''}
-                    <div style="display:flex; justify-content:space-between;">
-                        <span>Payment Method:</span><span>${method.toUpperCase()}</span>
-                    </div>
-                    ${order.mpesaDetails ? `<div style="font-size:11px;">M-Pesa: ${order.mpesaDetails.customerRef}</div>` : ''}
-                    <hr>
-                    <p>Thank you for dining with us!</p>
-                    <p style="font-size:10px;">Powered by Smart Eat POS</p>
-                    ${dueBalance > 0 ? '<p style="font-size:10px; color:#f59e0b;">Partial Payment - Balance Due</p>' : ''}
-                </div>
-            `;
-            
-            document.getElementById('receiptContent').innerHTML = receiptHtml;
-            document.getElementById('receiptModal').style.display = 'flex';
-        }
-        
-        function reprintReceipt(orderId) {
-            const order = allOrders.find(o => o.id === orderId);
-            if (!order || order.status !== 'paid') {
-                showNotification("Receipt not available for this order");
-                return;
-            }
-            
-            const processingCashier = order.paidBy || 'Unknown';
-            
-            let receiptHtml = `
-                <div style="text-align:center;">
-                    <h3>🍕 SMART EAT RESTAURANT</h3>
-                    <p>PAYMENT RECEIPT (REPRINT)</p>
-                    <hr>
-                    <p><strong>Receipt #: ${order.id}-${Date.now()}</strong></p>
-                    <p><strong>Date:</strong> ${new Date().toLocaleString()}</p>
-                    <p><strong>Original Cashier:</strong> ${processingCashier}</p>
-                    <p><strong>Reprinted by:</strong> ${currentCashier}</p>
-                    <p><strong>Order #: ${order.id}</strong></p>
-                    <p><strong>Customer:</strong> ${order.customerName}</p>
-                    <p><strong>Waiter:</strong> ${order.waiter || '-'}</p>
-                    <hr>
-                    ${order.items.map(item => `
-                        <div style="display:flex; justify-content:space-between; margin:5px 0;">
-                            <span>${item.quantity}x ${item.name}</span>
-                            <span>KSh ${item.price * item.quantity}</span>
-                        </div>
-                        ${item.modifiers?.length ? `<div style="font-size:10px; color:#666;">📌 ${item.modifiers.join(', ')}</div>` : ''}
-                    `).join('')}
-                    <hr>
-                    <div style="display:flex; justify-content:space-between; font-weight:bold; margin-top:10px;">
-                        <span>TOTAL PAID:</span><span>KSh ${order.total}</span>
-                    </div>
-                    <div style="display:flex; justify-content:space-between;">
-                        <span>Payment Method:</span><span>${order.paymentDetails?.[0]?.method?.toUpperCase() || 'N/A'}</span>
-                    </div>
-                    <hr>
-                    <p>Thank you for dining with us!</p>
-                    <p style="font-size:10px;">REPRINTED RECEIPT</p>
-                </div>
-            `;
-            
-            document.getElementById('receiptContent').innerHTML = receiptHtml;
-            document.getElementById('receiptModal').style.display = 'flex';
-        }
-        
-        function printReceipt() {
-            const printWindow = window.open('', '_blank');
-            printWindow.document.write(`
-                <html>
-                <head>
-                    <title>Payment Receipt</title>
-                    <style>
-                        body { font-family: monospace; padding: 20px; max-width: 300px; margin: 0 auto; }
-                        .receipt { text-align: center; }
-                        hr { border-top: 1px dashed #000; }
-                    </style>
-                </head>
-                <body>
-                    <div class="receipt">
-                        ${document.getElementById('receiptContent').innerHTML}
-                    </div>
-                    <script>window.print(); window.close();<\/script>
-                </body>
-                </html>
-            `);
-            printWindow.document.close();
-            closeModal('receiptModal');
-        }
-        
-        function openSplitModal() {
-            if (!selectedOrder) return;
-            splitPersons = [{ amount: 0, method: 'cash' }];
-            renderSplitModal();
-            document.getElementById('splitModal').style.display = 'flex';
-        }
-        
-        function renderSplitModal() {
-            const due = selectedOrder.total - (selectedOrder.amountPaid || 0);
-            const container = document.getElementById('splitPersonsList');
-            container.innerHTML = splitPersons.map((p, idx) => `
-                <div class="split-person-row">
-                    <span style="width:70px;">Person ${idx+1}:</span>
-                    <input type="number" id="splitAmount${idx}" placeholder="Amount" value="${p.amount}" onchange="updateSplitAmount(${idx}, this.value)" style="flex:1; padding:8px; border:1px solid #e2e8f0; border-radius:6px;">
-                    <select onchange="updateSplitMethod(${idx}, this.value)" style="padding:8px; border:1px solid #e2e8f0; border-radius:6px;">
-                        <option value="cash" ${p.method === 'cash' ? 'selected' : ''}>Cash</option>
-                        <option value="mpesa" ${p.method === 'mpesa' ? 'selected' : ''}>M-Pesa</option>
-                        <option value="card" ${p.method === 'card' ? 'selected' : ''}>Card</option>
-                    </select>
-                    ${idx > 0 ? `<button onclick="removeSplitPerson(${idx})" style="background:#ef4444; color:white; padding:8px 12px; border:none; border-radius:6px;">X</button>` : ''}
-                </div>
-            `).join('');
-            const totalPaid = splitPersons.reduce((s, p) => s + p.amount, 0);
-            document.getElementById('splitTotalDisplay').innerHTML = `Total Due: KSh ${due} | Amount to Pay: KSh ${totalPaid} | Remaining: KSh ${due - totalPaid}`;
-        }
-        
-        function addSplitPerson() { splitPersons.push({ amount: 0, method: 'cash' }); renderSplitModal(); }
-        function updateSplitAmount(idx, value) { splitPersons[idx].amount = parseFloat(value) || 0; renderSplitModal(); }
-        function updateSplitMethod(idx, method) { splitPersons[idx].method = method; }
-        function removeSplitPerson(idx) { splitPersons.splice(idx, 1); renderSplitModal(); }
-        
-        function applySplit() {
-            const due = selectedOrder.total - (selectedOrder.amountPaid || 0);
-            const totalPaid = splitPersons.reduce((s, p) => s + p.amount, 0);
-            if (Math.abs(totalPaid - due) > 1) {
-                showNotification(`Total paid (KSh ${totalPaid}) doesn't match due (KSh ${due})`);
-                return;
-            }
-            
-            if (!selectedOrder.paymentHistory) selectedOrder.paymentHistory = [];
-            
-            selectedOrder.status = 'paid';
-            selectedOrder.amountPaid = selectedOrder.total;
-            selectedOrder.paidAt = new Date().toISOString();
-            selectedOrder.paidBy = currentCashier;
-            selectedOrder.paymentDetails = splitPersons;
-            
-            splitPersons.forEach(person => {
-                selectedOrder.paymentHistory.push({
-                    amount: person.amount,
-                    method: person.method,
-                    timestamp: new Date().toISOString(),
-                    cashier: currentCashier,
-                    type: 'split'
-                });
-                
-                shiftTransactions.push({ 
-                    id: Date.now(), 
-                    orderId: selectedOrder.id, 
-                    customer: selectedOrder.customerName, 
-                    waiter: selectedOrder.waiter, 
-                    amount: person.amount, 
-                    method: person.method, 
-                    type: 'payment', 
-                    timestamp: new Date().toISOString() 
-                });
-            });
-            
-            localStorage.setItem(`shift_transactions_${currentCashier}_${currentShift?.startTime}`, JSON.stringify(shiftTransactions));
-            
-            const index = allOrders.findIndex(o => o.id === selectedOrder.id);
-            allOrders[index] = selectedOrder;
-            saveOrders();
-            
-            let receiptHtml = `
-                <div style="text-align:center;">
-                    <h3>🍕 SMART EAT RESTAURANT</h3>
-                    <p>PAYMENT RECEIPT (SPLIT BILL)</p>
-                    <hr>
-                    <p><strong>Order #: ${selectedOrder.id}</strong></p>
-                    <p><strong>Customer:</strong> ${selectedOrder.customerName}</p>
-                    <p><strong>Date:</strong> ${new Date().toLocaleString()}</p>
-                    <p><strong>Cashier:</strong> ${currentCashier}</p>
-                    <hr>
-                    ${selectedOrder.items.map(item => `<div>${item.quantity}x ${item.name} - KSh ${item.price * item.quantity}</div>`).join('')}
-                    <hr>
-                    <div><strong>Total: KSh ${selectedOrder.total}</strong></div>
-                    <div style="margin-top:10px;"><strong>Split Payment Details:</strong></div>
-                    ${splitPersons.map((p, i) => `<div>Person ${i+1}: ${p.method.toUpperCase()} - KSh ${p.amount}</div>`).join('')}
-                    <hr>
-                    <p>Thank you!</p>
-                </div>
-            `;
-            document.getElementById('receiptContent').innerHTML = receiptHtml;
-            document.getElementById('receiptModal').style.display = 'flex';
-            
-            renderStats();
-            renderWaiters();
-            filterOrders();
-            closeModal('splitModal');
-            document.getElementById('paymentPanel').style.display = 'none';
-            selectedOrder = null;
-            showNotification(`Split payment processed`);
-        }
-        
-        function openVoidModal() {
-            if (!selectedOrder) return;
-            document.getElementById('reasonList').innerHTML = ['Customer changed mind', 'Wrong order placed', 'Item out of stock', 'Duplicate order', 'Other'].map(r => `<div class="reason-option" onclick="selectVoidReason(this, '${r}')">${r}</div>`).join('');
-            document.getElementById('otherReason').style.display = 'none';
-            document.getElementById('managerPin').value = '';
-            document.getElementById('voidModal').style.display = 'flex';
-        }
-        
-        function selectVoidReason(el, reason) {
-            document.querySelectorAll('.reason-option').forEach(opt => opt.classList.remove('selected'));
-            el.classList.add('selected');
-            document.getElementById('otherReason').style.display = reason === 'Other' ? 'block' : 'none';
-        }
-        
-        function confirmVoid() {
-            const selected = document.querySelector('.reason-option.selected');
-            if (!selected) { showNotification("Select reason"); return; }
-            let reason = selected.innerText;
-            if (reason === 'Other') reason = document.getElementById('otherReason').value;
-            if (!reason) { showNotification("Enter reason"); return; }
-            
-            const managerPin = document.getElementById('managerPin').value;
-            if (managerPin !== MANAGER_PIN) { showNotification("Invalid manager PIN"); return; }
-            
-            selectedOrder.status = 'voided';
-            selectedOrder.voidReason = reason;
-            selectedOrder.voidedBy = currentCashier;
-            selectedOrder.voidedAt = new Date().toISOString();
-            
-            shiftTransactions.push({ id: Date.now(), orderId: selectedOrder.id, amount: selectedOrder.total, type: 'void', reason: reason, timestamp: new Date().toISOString() });
-            localStorage.setItem(`shift_transactions_${currentCashier}_${currentShift?.startTime}`, JSON.stringify(shiftTransactions));
-            
-            const index = allOrders.findIndex(o => o.id === selectedOrder.id);
-            allOrders[index] = selectedOrder;
-            saveOrders();
-            
-            renderStats();
-            renderWaiters();
-            filterOrders();
-            closeModal('voidModal');
-            document.getElementById('paymentPanel').style.display = 'none';
-            selectedOrder = null;
-            showNotification(`Order voided`);
-        }
-        
-        function renderShiftSummary() {
-            if (!currentShift) {
-                document.getElementById('ordersContainer').innerHTML = '<div style="text-align:center; padding:40px;">No active shift. Please start a shift first.</div>';
-                return;
-            }
-            
-            const totalCollected = shiftTransactions.filter(t => t.type === 'payment' || t.type === 'partial').reduce((s, t) => s + t.amount, 0);
-            const totalVoids = shiftTransactions.filter(t => t.type === 'void').reduce((s, t) => s + t.amount, 0);
-            
-            let cashTotal = 0, mpesaTotal = 0, cardTotal = 0;
-            shiftTransactions.filter(t => t.type === 'payment' || t.type === 'partial').forEach(t => {
-                if (t.method === 'cash') cashTotal += t.amount;
-                else if (t.method === 'mpesa') mpesaTotal += t.amount;
-                else if (t.method === 'card') cardTotal += t.amount;
-            });
-            
-            const html = `
-                <div class="summary-card">
-                    <h4>Shift Information</h4>
-                    <div class="summary-row"><span>Cashier:</span><strong>${currentCashier}</strong></div>
-                    <div class="summary-row"><span>Shift Start:</span><span>${new Date(currentShift.startTime).toLocaleString()}</span></div>
-                    ${currentShift.endTime ? `<div class="summary-row"><span>Shift End:</span><span>${new Date(currentShift.endTime).toLocaleString()}</span></div>` : '<div class="summary-row"><span>Status:</span><span style="color:#10b981;">Active</span></div>'}
-                </div>
-                <div class="summary-card">
-                    <h4>Financial Summary</h4>
-                    <div class="summary-row"><span>Total Collected:</span><strong>KSh ${totalCollected}</strong></div>
-                    <div class="summary-row"><span>Total Voids:</span><span style="color:#dc2626;">KSh ${totalVoids}</span></div>
-                    <div class="summary-row"><span>Net Collection:</span><strong>KSh ${totalCollected - totalVoids}</strong></div>
-                </div>
-                <div class="summary-card">
-                    <h4>Payment Breakdown</h4>
-                    <div class="summary-row"><span>💵 Cash:</span><span>KSh ${cashTotal}</span></div>
-                    <div class="summary-row"><span>📱 M-Pesa:</span><span>KSh ${mpesaTotal}</span></div>
-                    <div class="summary-row"><span>💳 Card:</span><span>KSh ${cardTotal}</span></div>
-                </div>
-                <button class="print-summary-btn" onclick="printShiftSummary()">🖨️ Print / Download Shift Summary</button>
-            `;
-            document.getElementById('ordersContainer').innerHTML = html;
-        }
-        
-        function printShiftSummary() {
-            const totalCollected = shiftTransactions.filter(t => t.type === 'payment' || t.type === 'partial').reduce((s, t) => s + t.amount, 0);
-            const totalVoids = shiftTransactions.filter(t => t.type === 'void').reduce((s, t) => s + t.amount, 0);
-            let cashTotal = 0, mpesaTotal = 0, cardTotal = 0;
-            shiftTransactions.filter(t => t.type === 'payment' || t.type === 'partial').forEach(t => {
-                if (t.method === 'cash') cashTotal += t.amount;
-                else if (t.method === 'mpesa') mpesaTotal += t.amount;
-                else if (t.method === 'card') cardTotal += t.amount;
-            });
-            
-            const printWindow = window.open('', '_blank');
-            printWindow.document.write(`
-                <html>
-                <head>
-                    <title>Shift Summary - ${currentCashier}</title>
-                    <style>
-                        body { font-family: monospace; padding: 30px; max-width: 500px; margin: 0 auto; }
-                        .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; }
-                        .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dotted #ccc; }
-                        .total { font-weight: bold; margin-top: 15px; padding-top: 10px; border-top: 2px solid #000; }
-                        .footer { text-align: center; margin-top: 30px; font-size: 10px; }
-                    </style>
-                </head>
-                <body>
-                    <div class="header">
-                        <h2>🍕 SMART EAT RESTAURANT</h2>
-                        <h3>SHIFT SUMMARY REPORT</h3>
-                    </div>
-                    <div class="row"><span>Cashier:</span><strong>${currentCashier}</strong></div>
-                    <div class="row"><span>Shift Start:</span><span>${new Date(currentShift.startTime).toLocaleString()}</span></div>
-                    ${currentShift.endTime ? `<div class="row"><span>Shift End:</span><span>${new Date(currentShift.endTime).toLocaleString()}</span></div>` : '<div class="row"><span>Status:</span><span>Active</span></div>'}
-                    <div class="total">
-                        <div class="row"><span>Total Collected:</span><span>KSh ${totalCollected}</span></div>
-                        <div class="row"><span>Total Voids:</span><span>KSh ${totalVoids}</span></div>
-                        <div class="row"><span>Net Collection:</span><strong>KSh ${totalCollected - totalVoids}</strong></div>
-                    </div>
-                    <div style="margin-top: 20px;">
-                        <h4>Payment Breakdown</h4>
-                        <div class="row"><span>💵 Cash:</span><span>KSh ${cashTotal}</span></div>
-                        <div class="row"><span>📱 M-Pesa:</span><span>KSh ${mpesaTotal}</span></div>
-                        <div class="row"><span>💳 Card:</span><span>KSh ${cardTotal}</span></div>
-                    </div>
-                    <div class="footer">
-                        <p>Generated on ${new Date().toLocaleString()}</p>
-                        <p>Powered by Smart Eat POS</p>
-                    </div>
-                    <script>window.print(); window.close();<\/script>
-                </body>
-                </html>
-            `);
-            printWindow.document.close();
-        }
-        
-        function switchTab(tab) {
-            currentTab = tab;
-            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-            event.target.classList.add('active');
-            if (tab === 'summary') {
-                renderShiftSummary();
-            } else {
+            } else if (allOrders.length === 0 && newOrders.length > 0) {
+                allOrders = newOrders;
+                renderStats();
+                renderWaiters();
                 filterOrders();
             }
+        } catch(e) {
+            console.error('Auto refresh error:', e);
         }
+    }, 2000);
+
+function renderStats(){const today=new Date().toISOString().split('T')[0];let todaySales=0;allOrders.forEach(o=>{if(o.status==='paid' && o.paid_at && o.paid_at.startsWith(today)){todaySales+=parseFloat(o.total);}});const pending=allOrders.filter(o=>o.status==='pending'||o.status==='partial').length;const voided=allOrders.filter(o=>o.status==='voided'&&o.voided_at?.startsWith(today)).length;document.getElementById('todaySales').innerText="KSh "+todaySales.toFixed(2);document.getElementById('pendingCount').innerText=pending;document.getElementById('voidCount').innerText=voided;if(currentShift){const sales=shiftTransactions.filter(t=>t.type==='payment'||t.type==='partial').reduce((s,t)=>s+t.amount,0);document.getElementById('shiftBalance').innerText="KSh "+sales.toFixed(2);if(currentShift)currentShift.balance=sales;localStorage.setItem(`shift_${currentCashier}`,JSON.stringify(currentShift));}}
+function renderWaiters(){const pending=allOrders.filter(o=>o.status==='pending'||o.status==='partial');const map=new Map();pending.forEach(o=>{const w=o.waiter||'Unknown';map.set(w,(map.get(w)||0)+1);});const c=document.getElementById('waitersGrid');c.innerHTML='<div class="waiter-card" onclick="selectWaiter(null)">📋 All Waiters</div>';for(let[w,count]of map){c.innerHTML+=`<div class="waiter-card ${selectedWaiter===w?'active':''}" onclick="selectWaiter('${w}')">👨‍🍳 ${w} <span class="badge">${count}</span></div>`;}}
+function selectWaiter(w){selectedWaiter=w;renderWaiters();filterOrders();}
+function filterOrders(){let f=[...allOrders];if(currentTab==='pending')f=f.filter(o=>o.status==='pending'||o.status==='partial');else if(currentTab==='paid')f=f.filter(o=>o.status==='paid');else if(currentTab==='voided')f=f.filter(o=>o.status==='voided');else if(currentTab==='summary'){renderShiftSummary();return;}if(selectedWaiter)f=f.filter(o=>o.waiter===selectedWaiter);const s=document.getElementById('searchInput')?.value.toLowerCase()||'';if(s)f=f.filter(o=>o.id.toString().includes(s)||o.customer_name?.toLowerCase().includes(s));const d=document.getElementById('dateFilter')?.value||'';if(d)f=f.filter(o=>o.created_at?.startsWith(d));renderOrders(f);}
+function renderOrders(orders){const c=document.getElementById('ordersContainer');if(orders.length===0){c.innerHTML='<div style="text-align:center;padding:40px;">No orders</div>';return;}const grouped={};orders.forEach(o=>{let date='Unknown';if(o.created_at){const d=new Date(o.created_at);if(!isNaN(d.getTime())){date=d.toISOString().split('T')[0];}}if(!grouped[date])grouped[date]=[];grouped[date].push(o);});let html='';for(let date of Object.keys(grouped).sort().reverse()){let displayDate=date;if(date!=='Unknown'){try{const d=new Date(date);displayDate=d.toLocaleDateString('en-KE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});}catch(e){}}html+=`<div class="date-separator">📅 ${displayDate}</div>`;grouped[date].forEach(o=>{const due=o.status==='paid'?0:(o.total-(o.amount_paid||0));const selectable=o.status==='pending'||o.status==='partial';html+=`<div class="order-row ${selectedOrder?.id===o.id?'selected':''} ${o.status==='paid'?'paid':''}"><div class="order-info" onclick="${selectable?`selectOrder(${o.id})`:`viewOrder(${o.id})`}"><div class="order-id">#${o.id} - ${o.customer_name||'Guest'}</div><div class="order-customer">👨‍🍳 ${o.waiter||'-'} | ${o.order_type||'dine_in'}</div></div><div><div class="order-amount">KSh ${parseFloat(o.total).toFixed(2)}</div>${due>0?`<div style="font-size:11px;color:#f59e0b;">Due: KSh ${due.toFixed(2)}</div>`:''}<span class="status-badge status-${o.status==='partial'?'partial':o.status}">${o.status==='pending'?'Pending':o.status==='partial'?'Partial':o.status}</span>${o.status==='paid'?`<button class="reprint-btn" onclick="event.stopPropagation(); reprintReceipt(${o.id})">🖨️ Reprint</button>`:''}</div></div>`;});}c.innerHTML=html;}
+async function selectOrder(id){if(!currentShift){showNotification("Start shift first");return;}if(isProcessing)return;selectedOrder=allOrders.find(o=>o.id===id);if(selectedOrder.status==='paid'){showNotification("Already paid");return;}if(selectedOrder.status==='voided'){showNotification("Order voided");return;}displayPayment();filterOrders();}
+function viewOrder(id){const o=allOrders.find(o=>o.id===id);if(!o)return;const items=(o.items||[]).map(i=>`<div class="detail-row"><span>${i.quantity}x ${i.item_name}</span><span>KSh ${parseFloat(i.item_price).toFixed(2)}</span></div>${i.modifiers?.length?`<div style="font-size:11px;">📌 ${i.modifiers.join(', ')}</div>`:''}`).join('');let details='';if(o.status==='paid'){details=`<div class="detail-row"><span>💰 Cashier:</span><span>${o.paid_by||'Unknown'}</span></div><div class="detail-row"><span>🕐 Time:</span><span>${o.paid_at?new Date(o.paid_at).toLocaleString():'N/A'}</span></div>`;}else if(o.status==='voided'){details=`<div class="detail-row"><span>⚠️ Voided by:</span><span>${o.voided_by||'Unknown'}</span></div><div class="detail-row"><span>📝 Reason:</span><span>${o.void_reason||'-'}</span></div><div class="detail-row"><span>🕐 Time:</span><span>${o.voided_at?new Date(o.voided_at).toLocaleString():'N/A'}</span></div>`;}document.getElementById('viewOrderContent').innerHTML=`<h4>Order #${o.id}</h4><div class="detail-row"><span>👤 Customer:</span><span>${o.customer_name||'Guest'}</span></div><div class="detail-row"><span>👨‍🍳 Waiter:</span><span>${o.waiter||'-'}</span></div><div class="detail-row"><span>📦 Type:</span><span>${o.order_type||'dine_in'}</span></div><div class="detail-row"><span>📅 Date:</span><span>${new Date(o.created_at).toLocaleString()}</span></div><div class="detail-row"><span>📊 Status:</span><span>${o.status}</span></div><hr><h4>Items</h4>${items}<hr><div class="detail-row"><span>💰 Total:</span><strong>KSh ${parseFloat(o.total).toFixed(2)}</strong></div>${o.amount_paid?`<div class="detail-row"><span>💵 Paid:</span><span>KSh ${parseFloat(o.amount_paid).toFixed(2)}</span></div>`:''}${details}`;document.getElementById('viewOrderModal').style.display='flex';}
+function displayPayment(){if(!selectedOrder)return;const due=selectedOrder.total-(selectedOrder.amount_paid||0);const items=(selectedOrder.items||[]).map(i=>`<div class="item-row"><span>${i.quantity}x ${i.item_name}</span><span>KSh ${parseFloat(i.item_price).toFixed(2)}</span></div>${i.modifiers?.length?`<div style="font-size:11px;">📌 ${i.modifiers.join(', ')}</div>`:''}`).join('');document.getElementById('paymentPanel').innerHTML=`<div class="order-summary"><h4>Order #${selectedOrder.id}</h4><p><strong>Customer:</strong> ${selectedOrder.customer_name||'Guest'}</p><p><strong>Waiter:</strong> ${selectedOrder.waiter||'-'}</p><p><strong>Total:</strong> KSh ${parseFloat(selectedOrder.total).toFixed(2)}</p>${selectedOrder.amount_paid?`<p><strong>Paid:</strong> KSh ${parseFloat(selectedOrder.amount_paid).toFixed(2)}</p>`:''}<p><strong>Due:</strong> KSh ${parseFloat(due).toFixed(2)}</p><div class="items-list">${items}</div></div><div class="action-buttons"><button class="pay-btn" onclick="openPaymentModal(${due})">💰 Make Payment</button><button class="pay-btn split-btn" onclick="openSplitModal()">💰 Split Bill</button><button class="pay-btn void-btn" onclick="openVoidModal()">⚠️ Void</button></div>`;document.getElementById('paymentPanel').style.display='block';}
+function openPaymentModal(maxAmt){modalOrder=selectedOrder;modalMethod="cash";const due=selectedOrder.total-(selectedOrder.amount_paid||0);document.getElementById('paymentModalInfo').innerHTML=`Order #${selectedOrder.id}<br>Due: KSh ${parseFloat(due).toFixed(2)}<br><small>Enter any amount (overpay=change, underpay=partial)</small>`;document.getElementById('paymentAmount').value=due;document.getElementById('changeDisplay').innerHTML='';document.getElementById('modalMpesaSection').style.display='none';document.getElementById('paymentModal').style.display='flex';modalCallback=()=>{let amt=parseFloat(document.getElementById('paymentAmount').value);if(isNaN(amt)||amt<=0){showNotification("Enter amount");return false;}if(modalMethod==='mpesa'){const phone=document.getElementById('modalMpesaNumber').value;if(!phone){showNotification("Enter phone/name");return false;}}processPayment(amt);return true;};}
+function selectModalMethod(m){modalMethod=m;document.querySelectorAll('#paymentModal .method-btn').forEach(btn=>btn.classList.remove('selected'));event.target.classList.add('selected');document.getElementById('modalMpesaSection').style.display=m==='mpesa'?'block':'none';}
+function confirmModalPayment(){if(modalCallback)modalCallback();}
+function calculateChange(){const amt=parseFloat(document.getElementById('paymentAmount').value)||0;const due=modalOrder?(modalOrder.total-(modalOrder.amount_paid||0)):0;if(amt>due){document.getElementById('changeDisplay').innerHTML=`💰 Change: KSh ${(amt-due).toFixed(2)}`;}else if(amt<due){document.getElementById('changeDisplay').innerHTML=`⚠️ Short: KSh ${(due-amt).toFixed(2)} (Partial)`;}else{document.getElementById('changeDisplay').innerHTML=`✅ Exact amount`;}}
+async function processPayment(amt){if(isProcessing)return;isProcessing=true;const order=modalOrder;const dueBefore=order.total-(order.amount_paid||0);let change=0;if(amt>=dueBefore){change=amt-dueBefore;order.status='paid'; addAuditLog("Payment", `Processed payment of KSh ${dueBefore.toFixed(2)} for order #${order.id}`);order.amount_paid=order.total;order.paid_at=new Date().toISOString();order.paid_by=currentCashier;order.payment_details=[{method:modalMethod,amount:dueBefore}];order.change=change;showNotification(`Payment of KSh ${dueBefore.toFixed(2)} received. Change: KSh ${change.toFixed(2)}`);await updateOrderStatus(order.id, 'paid', currentCashier, modalMethod);
+            updateDueCustomersAfterPayment(order.id);}else{order.status='partial';order.amount_paid=parseFloat(order.amount_paid||0)+parseFloat(amt);order.last_payment_at=new Date().toISOString();order.last_payment_by=currentCashier;showNotification(`Partial payment of KSh ${amt.toFixed(2)}. Due: KSh ${(order.total-order.amount_paid).toFixed(2)}`);console.log('Sending partial payment: amount_paid=', order.amount_paid); await updateOrderStatus(order.id, 'partial', null, null, null, order.amount_paid);}if(modalMethod==='mpesa'){order.mpesa_details={customerRef:document.getElementById('modalMpesaNumber').value,transactionRef:document.getElementById('modalMpesaRef').value||'N/A'};}shiftTransactions.push({id:Date.now(),orderId:order.id,customer:order.customer_name,waiter:order.waiter,amount:amt,method:modalMethod,type:amt>=dueBefore?'payment':'partial',timestamp:new Date().toISOString()});localStorage.setItem(`shift_transactions_${currentCashier}_${currentShift?.startTime}`,JSON.stringify(shiftTransactions));const idx=allOrders.findIndex(o=>o.id===order.id);allOrders[idx]=order;generateReceipt(order,amt,change,modalMethod);renderStats();renderWaiters();filterOrders();closeModal('paymentModal');document.getElementById('paymentPanel').style.display='none';selectedOrder=null;isProcessing=false;}
+async function generateReceipt(o,amt,chg,method){const due=o.total-o.amount_paid;let settings={};try{const r=await fetch('/api/settings');settings=await r.json();}catch(e){settings={restaurant_name:'Smart Eat POS',restaurant_phone:'+254700000000',restaurant_address:'Nairobi, Kenya',receipt_header:'Thank you for dining with us!',receipt_footer:'Please come again'};}let subtotal=o.subtotal||(o.total-(o.container_fee||0)-(o.delivery_fee||0));const html=`<div style="text-align:center;"><h3>🍕 ${settings.restaurant_name||'Smart Eat POS'}</h3><p>PAYMENT RECEIPT</p><hr><p><strong>Receipt #: ${o.id}-${Date.now()}</strong></p><p><strong>Date:</strong> ${new Date().toLocaleString()}</p><p><strong>Cashier:</strong> ${currentCashier}</p><p><strong>Order #: ${o.id}</strong></p><p><strong>Customer:</strong> ${o.customer_name||'Guest'}</p><p><strong>Waiter:</strong> ${o.waiter||'-'}</p><hr>${o.items.map(i=>`<div style="display:flex;justify-content:space-between;"><span>${i.quantity}x ${i.item_name}</span><span>KSh ${parseFloat(i.item_price).toFixed(2)}</span></div>${i.modifiers?.length?`<div style="font-size:10px;">📌 ${i.modifiers.join(', ')}</div>`:''}`).join('')}<hr><div style="display:flex;justify-content:space-between;"><span>Subtotal:</span><span>KSh ${parseFloat(subtotal).toFixed(2)}</span></div>${(o.container_fee||0)>0?`<div style="display:flex;justify-content:space-between;"><span>Container Fee:</span><span>KSh ${parseFloat(o.container_fee).toFixed(2)}</span></div>`:''}${(o.delivery_fee||0)>0?`<div style="display:flex;justify-content:space-between;"><span>Delivery Fee:</span><span>KSh ${parseFloat(o.delivery_fee).toFixed(2)}</span></div>`:''}<div style="display:flex;justify-content:space-between;font-weight:bold;"><span>TOTAL:</span><span>KSh ${parseFloat(o.total).toFixed(2)}</span></div><div style="display:flex;justify-content:space-between;"><span>Paid:</span><span>KSh ${parseFloat(o.amount_paid).toFixed(2)}</span></div>${chg>0?`<div style="display:flex;justify-content:space-between;"><span>Change:</span><span>KSh ${chg.toFixed(2)}</span></div>`:''}${due>0?`<div style="display:flex;justify-content:space-between;color:#f59e0b;"><span>Due Balance:</span><span>KSh ${parseFloat(due).toFixed(2)}</span></div>`:''}<div style="display:flex;justify-content:space-between;"><span>Payment Method:</span><span>${method.toUpperCase()}</span></div>${o.mpesa_details?`<div style="font-size:11px;">M-Pesa: ${o.mpesa_details.customerRef}</div>`:''}<hr><p>${settings.receipt_header||'Thank you!'}</p><p>${settings.receipt_footer||'Please come again'}</p><p>${settings.restaurant_phone||''}</p></div>`;document.getElementById('receiptContent').innerHTML=html;document.getElementById('receiptModal').style.display='flex';}
+function printReceipt(){
+    const receiptContent = document.getElementById('receiptContent').innerHTML;
+    
+    // Create an iframe for printing (works in both browser and Electron)
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'absolute';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = 'none';
+    document.body.appendChild(iframe);
+    
+    const iframeDoc = iframe.contentWindow.document;
+    iframeDoc.open();
+    iframeDoc.write(`<!DOCTYPE html><html><head><title>Receipt</title><style>body{font-family:monospace;padding:20px;}</style></head><body>${receiptContent}</body></html>`);
+    iframeDoc.close();
+    
+    iframe.contentWindow.focus();
+    iframe.contentWindow.print();
+    
+    setTimeout(() => {
+        document.body.removeChild(iframe);
+    }, 1000);
+    
+    closeModal('receiptModal');
+}
+function reprintReceipt(id){const o=allOrders.find(o=>o.id===id);if(!o||o.status!=='paid'){showNotification("Receipt unavailable");return;}generateReceipt(o,o.total,o.change||0,o.payment_details?.[0]?.method||'cash');}
+function openSplitModal(){if(!selectedOrder)return;splitPersons=[{amount:0,method:'cash'}];renderSplitModal();document.getElementById('splitModal').style.display='flex';}
+function renderSplitModal(){const due=selectedOrder.total-(selectedOrder.amount_paid||0);const c=document.getElementById('splitPersonsList');c.innerHTML=splitPersons.map((p,idx)=>`<div class="split-person-row"><span>Person ${idx+1}:</span><input type="number" id="splitAmount${idx}" placeholder="Amount" value="${p.amount}" onchange="updateSplitAmount(${idx},this.value)" style="flex:1"><select onchange="updateSplitMethod(${idx},this.value)" style="padding:8px;border:1px solid #e2e8f0;border-radius:6px"><option value="cash" ${p.method==='cash'?'selected':''}>Cash</option><option value="mpesa" ${p.method==='mpesa'?'selected':''}>M-Pesa</option><option value="card" ${p.method==='card'?'selected':''}>Card</option></select>${idx>0?`<button onclick="removeSplitPerson(${idx})" style="background:#ef4444;color:#fff;padding:8px 12px;border:none;border-radius:6px">X</button>`:''}</div>`).join('');const paid=splitPersons.reduce((s,p)=>s+p.amount,0);document.getElementById('splitTotalDisplay').innerHTML=`Due: KSh ${parseFloat(due).toFixed(2)} | Paying: KSh ${parseFloat(paid).toFixed(2)} | Remaining: KSh ${parseFloat(due-paid).toFixed(2)}`;}
+function addSplitPerson(){splitPersons.push({amount:0,method:'cash'});renderSplitModal();}
+function updateSplitAmount(idx,val){splitPersons[idx].amount=parseFloat(val)||0;renderSplitModal();}
+function updateSplitMethod(idx,method){splitPersons[idx].method=method;}
+function removeSplitPerson(idx){splitPersons.splice(idx,1);renderSplitModal();}
+async function applySplit(){const due=selectedOrder.total-(selectedOrder.amount_paid||0);const paid=splitPersons.reduce((s,p)=>s+p.amount,0);if(Math.abs(paid-due)>1){showNotification(`Total KSh ${paid.toFixed(2)} doesn't match due KSh ${due.toFixed(2)}`);return;}selectedOrder.status='paid';selectedOrder.amount_paid=selectedOrder.total;selectedOrder.paid_at=new Date().toISOString();selectedOrder.paid_by=currentCashier;selectedOrder.payment_details=splitPersons;splitPersons.forEach(p=>{shiftTransactions.push({id:Date.now(),orderId:selectedOrder.id,customer:selectedOrder.customer_name,waiter:selectedOrder.waiter,amount:p.amount,method:p.method,type:'payment',timestamp:new Date().toISOString()});});localStorage.setItem(`shift_transactions_${currentCashier}_${currentShift?.startTime}`,JSON.stringify(shiftTransactions));await updateOrderStatus(selectedOrder.id,'paid');const idx=allOrders.findIndex(o=>o.id===selectedOrder.id);allOrders[idx]=selectedOrder;generateReceipt(selectedOrder,selectedOrder.total,0,'split');renderStats();renderWaiters();filterOrders();closeModal('splitModal');document.getElementById('paymentPanel').style.display='none';selectedOrder=null;showNotification('Split payment processed');}
+function openVoidModal(){if(!selectedOrder)return;document.getElementById('reasonList').innerHTML=['Customer changed mind','Wrong order placed','Item out of stock','Duplicate order','Other'].map(r=>`<div class="reason-option" onclick="selectVoidReason(this,'${r}')">${r}</div>`).join('');document.getElementById('otherReason').style.display='none';document.getElementById('managerPin').value='';document.getElementById('voidModal').style.display='flex';}
+function selectVoidReason(el,reason){document.querySelectorAll('.reason-option').forEach(opt=>opt.classList.remove('selected'));el.classList.add('selected');document.getElementById('otherReason').style.display=reason==='Other'?'block':'none';}
+async function confirmVoid(){const sel=document.querySelector('.reason-option.selected');if(!sel){showNotification("Select reason");return;}let reason=sel.innerText;if(reason==='Other')reason=document.getElementById('otherReason').value;if(!reason){showNotification("Enter reason");return;}const pin=document.getElementById('managerPin').value;if(pin!==MANAGER_PIN){showNotification("Invalid manager PIN");return;}selectedOrder.status='voided';selectedOrder.void_reason=reason;selectedOrder.voided_by=currentCashier;selectedOrder.voided_at=new Date().toISOString();shiftTransactions.push({id:Date.now(),orderId:selectedOrder.id,amount:selectedOrder.total,type:'void',reason:reason,timestamp:new Date().toISOString()});localStorage.setItem(`shift_transactions_${currentCashier}_${currentShift?.startTime}`,JSON.stringify(shiftTransactions));await updateOrderStatus(selectedOrder.id, 'voided', currentCashier, null, reason);const idx=allOrders.findIndex(o=>o.id===selectedOrder.id);allOrders[idx]=selectedOrder;renderStats();renderWaiters();filterOrders();closeModal('voidModal');document.getElementById('paymentPanel').style.display='none';selectedOrder=null;showNotification('Order voided');}
+function renderShiftSummary() {
+    if (!currentShift) {
+        document.getElementById('ordersContainer').innerHTML = '<div style="text-align:center;padding:40px;">Start shift first</div>';
+        return;
+    }
+    
+    // Calculate collected and voids from shiftTransactions
+    const total = parseFloat(shiftTransactions.filter(t => t.type === 'payment' || t.type === 'partial').reduce((s, t) => s + t.amount, 0)) || 0;
+    const voids = parseFloat(shiftTransactions.filter(t => t.type === 'void').reduce((s, t) => s + t.amount, 0)) || 0;
+    
+    // Calculate unpaid orders for this shift only (from allOrders)
+    const shiftStartTime = new Date(currentShift.startTime);
+    const shiftOrders = allOrders.filter(o => {
+        const orderTime = new Date(o.created_at);
+        return orderTime >= shiftStartTime && (o.status === 'pending' || o.status === 'partial');
+    });
+    const unpaidCount = shiftOrders.length;
+    const unpaidAmount = shiftOrders.reduce((sum, o) => sum + parseFloat(o.total), 0);
+    
+    // Calculate payment method breakdown
+    let cash = 0, mpesa = 0, card = 0;
+    shiftTransactions.filter(t => t.type === 'payment' || t.type === 'partial').forEach(t => {
+        if (t.method === 'cash') cash += t.amount;
+        else if (t.method === 'mpesa') mpesa += t.amount;
+        else if (t.method === 'card') card += t.amount;
+    });
+    
+    const voidCount = shiftTransactions.filter(t => t.type === 'void').length;
+    
+    document.getElementById('ordersContainer').innerHTML = `
+        <div class="summary-card">
+            <h4>Shift Info</h4>
+            <div class="summary-row"><span>Cashier:</span><strong>${currentCashier}</strong></div>
+            <div class="summary-row"><span>Start:</span><span>${new Date(currentShift.startTime).toLocaleString()}</span></div>
+            ${currentShift.endTime ? `<div class="summary-row"><span>End:</span><span>${new Date(currentShift.endTime).toLocaleString()}</span></div>` : '<div class="summary-row"><span>Status:</span><span style="color:#10b981;">Active</span></div>'}
+        </div>
+        <div class="summary-card">
+            <h4>Unpaid Orders (This Shift)</h4>
+            <div class="summary-row"><span>📋 Count:</span><strong>${unpaidCount}</strong></div>
+            <div class="summary-row"><span>💰 Total Amount:</span><strong>KSh ${unpaidAmount.toFixed(2)}</strong></div>
+        </div>
+        <div class="summary-card">
+            <h4>Financial</h4>
+            <div class="summary-row"><span>Collected:</span><strong>KSh ${total.toFixed(2)}</strong></div>
+            <div class="summary-row"><span>Voids:</span><span style="color:#dc2626;">KSh ${voids.toFixed(2)} (${voidCount} orders)</span></div>
+        </div>
+        <div class="summary-card">
+            <h4>Breakdown</h4>
+            <div class="summary-row"><span>💵 Cash:</span><span>KSh ${cash.toFixed(2)}</span></div>
+            <div class="summary-row"><span>📱 M-Pesa:</span><span>KSh ${mpesa.toFixed(2)}</span></div>
+            <div class="summary-row"><span>💳 Card:</span><span>KSh ${card.toFixed(2)}</span></div>
+        </div>
+        <button class="print-summary-btn" onclick="printShiftSummary()">🖨️ Print Summary</button>
+    `;
+}function printShiftSummary(){const w=window.open('','_blank');w.document.write(`<html><head><title>Shift Summary</title><style>body{font-family:monospace;padding:20px;}</style></head><body>${document.getElementById('ordersContainer').innerHTML}<script>window.print();window.close();<\/script></body></html>`);w.document.close();}
+function switchTab(tab){currentTab=tab;document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));event.target.classList.add('active');if(tab==='summary')renderShiftSummary();else filterOrders();}
+function startShift(){currentShift={startTime:new Date().toISOString(),cashier:currentCashier,balance:0,endTime:null};shiftTransactions=[];localStorage.setItem(`shift_${currentCashier}`,JSON.stringify(currentShift));document.getElementById('shiftStatusDisplay').innerHTML='✅ Shift Active';document.getElementById('shiftStatusDisplay').classList.add('active');document.getElementById('startShiftPopup').style.display='none';showNotification(`Shift started`);startSessionTimer();loadOrders();}
+function continueShift(){document.getElementById('continueShiftPopup').style.display='none';document.getElementById('shiftStatusDisplay').innerHTML='✅ Shift Active';document.getElementById('shiftStatusDisplay').classList.add('active');startSessionTimer();loadOrders();}
+function endShiftAndStartNew(){if(currentShift){currentShift.endTime=new Date().toISOString();localStorage.setItem(`shift_${currentCashier}`,JSON.stringify(currentShift));}currentShift={startTime:new Date().toISOString(),cashier:currentCashier,balance:0,endTime:null};shiftTransactions=[];localStorage.setItem(`shift_${currentCashier}`,JSON.stringify(currentShift));document.getElementById('continueShiftPopup').style.display='none';document.getElementById('shiftStatusDisplay').innerHTML='✅ Shift Active';document.getElementById('shiftStatusDisplay').classList.add('active');startSessionTimer();loadOrders();}
+function showLogoutOptions(){document.getElementById('logoutOptionsPopup').style.display='flex';}
+function closeLogoutPopup(){document.getElementById('logoutOptionsPopup').style.display='none';}
+function logoutWithEndShift(){if(currentShift&&!currentShift.endTime){currentShift.endTime=new Date().toISOString();localStorage.setItem(`shift_${currentCashier}`,JSON.stringify(currentShift));}closeLogoutPopup();logout();}
+function logoutWithoutEndShift(){closeLogoutPopup();logout();}
+function login(){const name=document.getElementById('cashierSelect').value;const pin=document.getElementById('pinInput').value;if(!name){document.getElementById('loginError').innerText="Select cashier";return;}if(cashiers[name]!==pin){document.getElementById('loginError').innerText="Invalid PIN";return;}currentCashier=name; localStorage.setItem("cashier_logged_in", "true"); localStorage.setItem("cashier_name", name);document.getElementById('cashierNameDisplay').innerHTML=`💰 ${currentCashier}`;document.getElementById('loginScreen').style.display='none';document.getElementById('mainApp').style.display='block';const saved=localStorage.getItem(`shift_${currentCashier}`);if(saved){currentShift=JSON.parse(saved);if(currentShift&&!currentShift.endTime){document.getElementById('continueShiftInfo').innerHTML=`Active shift from ${new Date(currentShift.startTime).toLocaleString()}`;document.getElementById('continueShiftPopup').style.display='flex';const trans=localStorage.getItem(`shift_transactions_${currentCashier}_${currentShift.startTime}`);if(trans)shiftTransactions=JSON.parse(trans);startSessionTimer();loadOrders();return;}}document.getElementById('startShiftCashier').innerHTML=`Cashier: ${currentCashier}`;document.getElementById('startShiftPopup').style.display='flex';startSessionTimer();loadOrders();}
+function logout(){ localStorage.removeItem("cashier_logged_in"); localStorage.removeItem("cashier_name"); currentCashier=null;currentShift=null;selectedOrder=null;shiftTransactions=[];document.getElementById('loginScreen').style.display='block';document.getElementById('mainApp').style.display='none';document.getElementById('cashierSelect').value="";document.getElementById('pinInput').value="";document.getElementById('shiftStatusDisplay').innerHTML='⭕ No Active Shift';document.getElementById('shiftStatusDisplay').classList.remove('active');}
+function closeModal(id){document.getElementById(id).style.display='none';}
+async function addAuditLog(action, details) {
+    try {
+        const user_name = currentCashier || "Cashier";
+        const user_role = "cashier";
+        await fetch("/api/audit-logs", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ user_name, user_role, action, details, ip_address: "local" })
+        });
+    } catch(e) { console.error("Audit log failed:", e); }
+}
+
+function openDuesWindow() {
+    window.open("/dues.html", "DuesManagement", "width=1200,height=800,scrollbars=yes,resizable=yes");
+}
+
+
+    // Update due customers when an order is paid
+    function updateDueCustomersAfterPayment(orderId) {
+        const dueCustomersJson = localStorage.getItem('due_customers');
+        if (!dueCustomersJson) return;
         
-        // Shift Management
-        function startShift() {
-            currentShift = { startTime: new Date().toISOString(), cashier: currentCashier, balance: 0, endTime: null };
-            shiftTransactions = [];
-            localStorage.setItem(`shift_${currentCashier}`, JSON.stringify(currentShift));
-            document.getElementById('shiftStatusDisplay').innerHTML = '✅ Shift Active';
-            document.getElementById('shiftStatusDisplay').classList.add('active');
-            document.getElementById('startShiftPopup').style.display = 'none';
-            showNotification(`Shift started at ${new Date().toLocaleTimeString()}`);
-            renderStats();
-            loadOrders();
-        }
+        let dueCustomers = JSON.parse(dueCustomersJson);
+        let modified = false;
         
-        function continueShift() {
-            document.getElementById('continueShiftPopup').style.display = 'none';
-            document.getElementById('shiftStatusDisplay').innerHTML = '✅ Shift Active';
-            document.getElementById('shiftStatusDisplay').classList.add('active');
-            showNotification(`Shift continued from ${new Date(currentShift.startTime).toLocaleTimeString()}`);
-            loadOrders();
-        }
-        
-        function endShiftAndStartNew() {
-            if (currentShift) {
-                currentShift.endTime = new Date().toISOString();
-                localStorage.setItem(`shift_${currentCashier}`, JSON.stringify(currentShift));
-            }
+        // Check each customer for this order
+        for (let i = 0; i < dueCustomers.length; i++) {
+            const customer = dueCustomers[i];
+            const orderIndex = customer.orders.findIndex(o => o.orderId === orderId);
             
-            currentShift = { startTime: new Date().toISOString(), cashier: currentCashier, balance: 0, endTime: null };
-            shiftTransactions = [];
-            localStorage.setItem(`shift_${currentCashier}`, JSON.stringify(currentShift));
-            document.getElementById('continueShiftPopup').style.display = 'none';
-            document.getElementById('shiftStatusDisplay').innerHTML = '✅ Shift Active';
-            document.getElementById('shiftStatusDisplay').classList.add('active');
-            showNotification(`New shift started at ${new Date().toLocaleTimeString()}`);
-            loadOrders();
-        }
-        
-        function showLogoutOptions() {
-            document.getElementById('logoutOptionsPopup').style.display = 'flex';
-        }
-        
-        function closeLogoutPopup() {
-            document.getElementById('logoutOptionsPopup').style.display = 'none';
-        }
-        
-        function logoutWithEndShift() {
-            if (currentShift && !currentShift.endTime) {
-                currentShift.endTime = new Date().toISOString();
-                localStorage.setItem(`shift_${currentCashier}`, JSON.stringify(currentShift));
+            if (orderIndex !== -1) {
+                modified = true;
+                // Remove this order from customer
+                customer.orders.splice(orderIndex, 1);
+                // Recalculate total due
+                customer.totalDue = customer.orders.reduce((sum, o) => sum + o.dueAmount, 0);
             }
-            closeLogoutPopup();
-            logout();
         }
         
-        function logoutWithoutEndShift() {
-            closeLogoutPopup();
-            logout();
-        }
+        // Remove customers with no orders left
+        dueCustomers = dueCustomers.filter(c => c.orders.length > 0);
         
-        function login() {
-            const selectedName = document.getElementById('cashierSelect').value;
-            const pin = document.getElementById('pinInput').value;
-            if (!selectedName) { document.getElementById('loginError').innerText = "Select cashier"; return; }
-            if (cashiers[selectedName] !== pin) { document.getElementById('loginError').innerText = "Invalid PIN"; return; }
-            currentCashier = selectedName;
-            document.getElementById('cashierNameDisplay').innerHTML = `💰 ${currentCashier}`;
-            document.getElementById('loginScreen').style.display = 'none';
-            document.getElementById('mainApp').style.display = 'block';
+        if (modified) {
+            localStorage.setItem('due_customers', JSON.stringify(dueCustomers));
+            console.log('Removed order ' + orderId + ' from due customers');
             
-            const savedShift = localStorage.getItem(`shift_${currentCashier}`);
-            if (savedShift) {
-                currentShift = JSON.parse(savedShift);
-                if (currentShift && !currentShift.endTime) {
-                    const startTime = new Date(currentShift.startTime).toLocaleString();
-                    document.getElementById('continueShiftInfo').innerHTML = `You have an active shift from ${startTime}<br>Cashier: ${currentCashier}`;
-                    document.getElementById('continueShiftPopup').style.display = 'flex';
-                    
-                    const savedTransactions = localStorage.getItem(`shift_transactions_${currentCashier}_${currentShift.startTime}`);
-                    if (savedTransactions) shiftTransactions = JSON.parse(savedTransactions);
-                    else shiftTransactions = [];
-                    loadOrders();
-                    return;
-                }
+            // Notify dues window if open
+        // Window open removed to prevent about:blank
+        let duesWindow = null;
+            if (duesWindow && !duesWindow.closed) {
+                duesWindow.postMessage({ type: 'refreshDues' }, '*');
             }
-            
-            document.getElementById('startShiftCashier').innerHTML = `Cashier: ${currentCashier}`;
-            document.getElementById('startShiftPopup').style.display = 'flex';
-            loadOrders();
         }
-        
-        function logout() {
-            currentCashier = null;
-            currentShift = null;
-            selectedOrder = null;
-            shiftTransactions = [];
-            document.getElementById('loginScreen').style.display = 'block';
-            document.getElementById('mainApp').style.display = 'none';
-            document.getElementById('cashierSelect').value = "";
-            document.getElementById('pinInput').value = "";
-            document.getElementById('shiftStatusDisplay').innerHTML = '⭕ No Active Shift';
-            document.getElementById('shiftStatusDisplay').classList.remove('active');
+    }
+
+
+function showNotification(msg){const n=document.getElementById('notification');n.innerHTML=`<div class="notification">${msg}</div>`;setTimeout(()=>n.innerHTML='',3000);}
+
+// Restore login session on page load
+(function() {
+    const savedCashier = localStorage.getItem("cashier_name");
+    if(savedCashier && localStorage.getItem("cashier_logged_in") === "true"){
+        currentCashier = savedCashier;
+        document.getElementById("cashierNameDisplay").innerHTML = `💰 ${currentCashier}`;
+        document.getElementById("loginScreen").style.display = "none";
+        document.getElementById("mainApp").style.display = "block";
+        startSessionTimer();
+        loadOrders();
+        const savedShift = localStorage.getItem(`shift_${currentCashier}`);
+        if(savedShift){
+            currentShift = JSON.parse(savedShift);
+            if(currentShift && !currentShift.endTime){
+                document.getElementById("shiftStatusDisplay").innerHTML = "✅ Shift Active";
+                document.getElementById("shiftStatusDisplay").classList.add("active");
+                // Load shift transactions
+                const trans = localStorage.getItem(`shift_transactions_${currentCashier}_${currentShift.startTime}`);
+                if(trans) shiftTransactions = JSON.parse(trans);
+            }
         }
-        
-        function closeModal(modalId) { document.getElementById(modalId).style.display = 'none'; }
-        function showNotification(msg) {
-            const n = document.getElementById('notification');
-            n.innerHTML = `<div class="notification">${msg}</div>`;
-            setTimeout(() => n.innerHTML = '', 3000);
-        }
-    </script>
+    }
+})();
+</script>
 </body>
 </html>

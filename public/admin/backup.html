@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Expires" content="0">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <title>Backup & Data - Smart Eat POS Admin</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="/css/style.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="admin-container">
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2 id="restaurantName">🍕 Smart Eat POS</h2>
+            <p id="userRoleDisplay"></p>
+        </div>
+        <div class="sidebar-nav">
+            <a href="/admin/index.html" class="nav-item">📊 Dashboard</a>
+            <a href="/admin/orders.html" class="nav-item">📋 Order Management</a>
+            <a href="/admin/menu.html" class="nav-item">🍽️ Menu Management</a>
+            <a href="/admin/staff.html" class="nav-item">👥 Staff Management</a>
+            <a href="/admin/roles.html" class="nav-item">🔐 Roles & Permissions</a>
+            <a href="/admin/payments.html" class="nav-item">💳 Payments</a>
+            <a href="/admin/voids.html" class="nav-item">⚠️ Voids & Refunds</a>
+            <a href="/admin/analytics.html" class="nav-item">📈 Reports & Analytics</a>
+            <a href="/admin/audit.html" class="nav-item">📜 Audit Logs</a>
+            <a href="/admin/discounts.html" class="nav-item">🏷️ Discounts</a>
+            <a href="/admin/tax.html" class="nav-item">🧾 Tax Settings</a>
+            <a href="/admin/settings.html" class="nav-item">⚙️ System Settings</a>
+            <a href="/admin/backup.html" class="nav-item">💾 Backup & Data</a>
+        </div>
+    </div>
+    <div class="main-content">
+        <div class="header">
+            <h2>💾 Backup & Data Management</h2>
+            <div><span id="adminNameDisplay"></span><button class="logout-btn" onclick="logout()">Logout</button></div>
+        </div>
+        <div style="background:#fff;border-radius:16px;padding:20px">
+            <div style="display:flex; gap:15px; margin-bottom:20px">
+                <button class="btn btn-primary" onclick="createBackup()">📀 Create Backup Now</button>
+                <button class="btn btn-warning" onclick="refreshBackups()">🔄 Refresh List</button>
+            </div>
+            <h3>Available Backups (Last 72 Hours)</h3>
+            <div id="backupList"></div>
+            <div style="margin-top:20px; padding:15px; background:#f8fafc; border-radius:12px">
+                <h4>ℹ️ Backup Information</h4>
+                <p>✅ Automatic daily backups at 2:00 AM</p>
+                <p>🗑️ Backups older than 72 hours are automatically deleted</p>
+                <p>💾 Backups include: Orders, Menu, Staff, Discounts</p>
+            </div>
+        </div>
+    </div>
+</div>
+<div id="notification"></div>
+<script src="/admin/admin.js"></script>
+<script>
+async function loadBackups() {
+    try {
+        const response = await fetch('/api/backups');
+        const backups = await response.json();
+        if (backups.length === 0) {
+            document.getElementById('backupList').innerHTML = '<div style="text-align:center;padding:40px;color:#64748b">No backups found. Click "Create Backup Now" to create your first backup.</div>';
+            return;
+        }
+        const html = `<table class="data-table"><thead><tr><th>Backup Date</th><th>Size</th><th>Actions</th></tr></thead><tbody>${
+            backups.map(b => `
+                <tr>
+                    <td>${new Date(b.date).toLocaleString()}</td>
+                    <td>${(b.size / 1024).toFixed(2)} KB</td>
+                    <td><button class="btn btn-primary btn-sm" onclick="downloadBackup('${b.name}')">⬇️ Download</button></td>
+                </tr>
+            `).join('')
+        }</tbody></table>`;
+        document.getElementById('backupList').innerHTML = html;
+    } catch(e) {
+        document.getElementById('backupList').innerHTML = '<div style="text-align:center;padding:40px;color:#dc2626">Error loading backups</div>';
+    }
+}
+
+async function createBackup() {
+    showNotification("Creating backup... Please wait.");
+    try {
+        const response = await fetch('/api/backups/create', { method: 'POST' });
+        const result = await response.json();
+        if (response.ok) {
+            showNotification("✅ Backup created successfully!");
+            loadBackups();
+        } else {
+            showNotification("❌ Backup failed: " + result.error);
+        }
+    } catch(e) {
+        showNotification("❌ Backup failed");
+    }
+}
+
+function refreshBackups() {
+    loadBackups();
+}
+
+function downloadBackup(filename) {
+    window.location.href = `/api/backups/download/${filename}`;
+}
+
+function logout() { localStorage.clear(); window.location.href = '/admin/login.html'; }
+
+loadBackups();
+loadSystemSettings();
+</script>
+    <script>
+        // Prevent back button after logout
+        window.addEventListener("pageshow", function(event) {
+            if (event.persisted || (window.performance && window.performance.navigation.type === 2)) {
+                if (!localStorage.getItem("admin_logged_in")) {
+                    window.location.href = "/admin/login.html";
+                }
+            }
+        });
+    </script>
+</body>
+</html>

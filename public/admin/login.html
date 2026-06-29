@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Login - Smart Eat POS</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body>
+<div class="login-container">
+    <h2>👑 Admin Portal</h2>
+    <p style="margin-bottom:15px;color:#64748b">Smart Eat POS - Authorized Personnel Only</p>
+    <select id="adminSelect">
+        <option value="">Loading users...</option>
+    </select>
+    <div class="pin-display" id="pinDisplay">●●●●</div>
+    <div class="number-pad">
+        <button class="num-key" onclick="addPin(1)">1</button><button class="num-key" onclick="addPin(2)">2</button><button class="num-key" onclick="addPin(3)">3</button>
+        <button class="num-key" onclick="addPin(4)">4</button><button class="num-key" onclick="addPin(5)">5</button><button class="num-key" onclick="addPin(6)">6</button>
+        <button class="num-key" onclick="addPin(7)">7</button><button class="num-key" onclick="addPin(8)">8</button><button class="num-key" onclick="addPin(9)">9</button>
+        <button class="num-key action-key" onclick="clearPin()">⌫</button><button class="num-key" onclick="addPin(0)">0</button><button class="num-key action-key" onclick="clearAll()">C</button>
+    </div>
+    <button class="login-btn" onclick="login()">Login →</button>
+    <div id="loginError" class="error"></div>
+</div>
+<script>
+let enteredPin = "";
+let adminUsers = [];
+
+async function loadAdminUsers() {
+    try {
+        const response = await fetch('/api/users');
+        const users = await response.json();
+        adminUsers = users.filter(u => (u.role === 'admin' || u.role === 'manager') && u.is_active === true);
+        const select = document.getElementById('adminSelect');
+        if (adminUsers.length === 0) {
+            select.innerHTML = '<option value="">No admin users found</option>';
+        } else {
+            select.innerHTML = '<option value="">Select User</option>' + 
+                adminUsers.map(u => `<option value="${u.id}" data-role="${u.role}" data-pin="${u.pin_code}">${u.full_name || u.username} (${u.role}) - PIN: ${u.pin_code}</option>`).join('');
+        }
+    } catch(e) {
+        document.getElementById('adminSelect').innerHTML = '<option value="">Error loading users</option>';
+        console.error("Failed to load admin users:", e);
+    }
+}
+
+function addPin(n) { if (enteredPin.length < 4) { enteredPin += n; updateDisplay(); } }
+function clearPin() { enteredPin = enteredPin.slice(0,-1); updateDisplay(); }
+function clearAll() { enteredPin = ""; updateDisplay(); }
+function updateDisplay() { document.getElementById('pinDisplay').innerHTML = '●'.repeat(enteredPin.length) + '○'.repeat(4-enteredPin.length); }
+
+async function login() {
+    const selectedId = document.getElementById('adminSelect').value;
+    if (!selectedId) { document.getElementById('loginError').innerText = "Select user"; return; }
+    const selectedUser = adminUsers.find(u => u.id == selectedId);
+    if (!selectedUser) { document.getElementById('loginError').innerText = "User not found"; return; }
+    if (selectedUser.pin_code !== enteredPin) {
+        document.getElementById('loginError').innerText = "Invalid PIN";
+        clearAll();
+        return;
+    }
+    if (selectedUser.is_active !== true) {
+        document.getElementById('loginError').innerText = "Account deactivated. Contact admin.";
+        clearAll();
+        return;
+    }
+    const role = selectedUser.role;
+    const name = selectedUser.full_name || selectedUser.username;
+    localStorage.setItem('admin_logged_in', 'true');
+    localStorage.setItem('admin_name', name);
+    localStorage.setItem('admin_role', role);
+    localStorage.setItem('admin_id', selectedUser.id);
+    await fetch('/api/audit-logs', { 
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json' }, 
+        body: JSON.stringify({ user_name: name, user_role: role, action: "Login", details: "Admin logged in", ip_address: "local" }) 
+    });
+    window.location.href = '/admin/index.html';
+}
+
+// Prevent back button from going to admin panel after logout
+history.pushState(null, null, location.href);
+window.onpopstate = function() {
+    window.location.href = "/index.html";
+};
+
+loadAdminUsers();
+</script>
+</body>
+</html>

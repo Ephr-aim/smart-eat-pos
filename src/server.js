@@ -2,9 +2,9 @@ const express = require('express');
 const cors = require('cors');
 const http = require('http');
 const socketIo = require('socket.io');
+const path = require('path');
 const { Pool } = require('pg');
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
+const fs = require('fs');
 
 const app = express();
 const server = http.createServer(app);
@@ -14,300 +14,449 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static('public'));
 
-// PostgreSQL connection
 const pool = new Pool({
     user: 'postgres',
-    password: 'postgres',
-    host: 'localhost',
-    port: 5432,
-    database: 'smart_eat_pos'
+    database: 'bulanda_canteen',
+    host: '/var/run/postgresql',
+    port: 5433
 });
 
-// Middleware to verify JWT
-const verifyToken = (req, res, next) => {
-    const token = req.headers['authorization'];
-    if (!token) return res.status(401).json({ error: 'No token provided' });
-    
-    jwt.verify(token, 'your_jwt_secret', (err, decoded) => {
-        if (err) return res.status(401).json({ error: 'Invalid token' });
-        req.userId = decoded.userId;
-        req.userRole = decoded.role;
-        next();
-    });
-};
-
-// Login endpoint
-app.post('/api/login', async (req, res) => {
-    const { username, password } = req.body;
-    const result = await pool.query('SELECT * FROM users WHERE username = $1', [username]);
-    
-    if (result.rows.length === 0) {
-        return res.status(401).json({ error: 'Invalid credentials' });
+pool.connect((err, client, release) => {
+    if (err) {
+        console.error('Error connecting to database:', err.stack);
+    } else {
+        console.log('✅ Connected to PostgreSQL database: bulanda_canteen');
+        release();
     }
-    
-    const user = result.rows[0];
-    const validPassword = await bcrypt.compare(password, user.password);
-    
-    if (!validPassword) {
-        return res.status(401).json({ error: 'Invalid credentials' });
+});
+
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, '../public/index.html'));
+});
+
+// ============ MENU ENDPOINTS ============
+app.get('/api/menu', async (req, res) => {
+    try {
+        const result = await pool.query('SELECT * FROM menu_items ORDER BY category, name');
+        res.json(result.rows);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Database error' });
     }
-    
-    const token = jwt.sign({ userId: user.id, role: user.role }, 'your_jwt_secret', { expiresIn: '24h' });
-    res.json({ token, user: { id: user.id, username: user.username, full_name: user.full_name, role: user.role } });
 });
 
-// Clock in/out
-app.post('/api/shifts/clockin', verifyToken, async (req, res) => {
-    const result = await pool.query(
-        'INSERT INTO shifts (user_id, clock_in) VALUES ($1, NOW()) RETURNING *',
-        [req.userId]
-    );
-    res.json(result.rows[0]);
+app.post('/api/menu', async (req, res) => {
+    const { name, category, price, description } = req.body;
+    try {
+        const result = await pool.query(
+            'INSERT INTO menu_items (name, category, price, description, available) VALUES ($1, $2, $3, $4, true) RETURNING *',
+            [name, category, price, description]
+        );
+        res.json(result.rows[0]);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to add menu item' });
+    }
 });
 
-app.post('/api/shifts/clockout', verifyToken, async (req, res) => {
-    await pool.query(
-        `UPDATE shifts SET clock_out = NOW(), 
-         total_hours = EXTRACT(EPOCH FROM (NOW() - clock_in))/3600 
-         WHERE user_id = $1 AND status = 'active'`,
-        [req.userId]
-    );
-    res.json({ message: 'Clocked out' });
+app.put('/api/menu/:id', async (req, res) => {
+    const { id } = req.params;
+    const { name, category, price, description } = req.body;
+    try {
+        await pool.query('UPDATE menu_items SET name = $1, category = $2, price = $3, description = $4 WHERE id = $5', [name, category, price, description, id]);
+        res.json({ message: 'Updated' });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to update menu item' });
+    }
 });
 
-// Get current shift
-app.get('/api/shifts/current', verifyToken, async (req, res) => {
-    const result = await pool.query(
-        'SELECT * FROM shifts WHERE user_id = $1 AND status = "active"',
-        [req.userId]
-    );
-    res.json(result.rows[0] || null);
+app.put('/api/menu/:id/toggle', async (req, res) => {
+    const { id } = req.params;
+    const { available } = req.body;
+    try {
+        await pool.query('UPDATE menu_items SET available = $1 WHERE id = $2', [available, id]);
+        res.json({ message: 'Toggled' });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to toggle menu item' });
+    }
 });
 
-// Get sales per waiter
-app.get('/api/reports/waiter-sales', verifyToken, async (req, res) => {
-    const result = await pool.query(`
-        SELECT u.full_name, u.username, COUNT(o.id) as order_count, SUM(o.total) as total_sales
-        FROM orders o
-        JOIN users u ON o.created_by = u.id
-        WHERE o.status = 'paid'
-        GROUP BY u.id
-        ORDER BY total_sales DESC
-    `);
-    res.json(result.rows);
+app.delete('/api/menu/:id', async (req, res) => {
+    const { id } = req.params;
+    try {
+        await pool.query('DELETE FROM menu_items WHERE id = $1', [id]);
+        res.json({ message: 'Deleted' });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to delete menu item' });
+    }
 });
 
-// Create order with discount
-app.post('/api/orders', verifyToken, async (req, res) => {
-    const { tableId, customerName, customerPhone, items, discountCode, orderType } = req.body;
-    
-    let subtotal = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    let tax = subtotal * 0.16;
-    let discount = 0;
-    let discountDetails = null;
-    
-    // Apply discount if code provided
-    if (discountCode) {
-        const discountResult = await pool.query(
-            'SELECT * FROM discounts WHERE code = $1 AND valid_until >= CURRENT_DATE AND used_count < max_uses',
-            [discountCode]
+// ============ ORDERS ENDPOINTS ============
+app.get('/api/orders', async (req, res) => {
+    try {
+        const ordersResult = await pool.query('SELECT * FROM orders ORDER BY id DESC');
+        for (let order of ordersResult.rows) {
+            const itemsResult = await pool.query('SELECT * FROM order_items WHERE order_id = $1', [order.id]);
+            order.items = itemsResult.rows;
+        }
+        res.json(ordersResult.rows);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Database error' });
+    }
+});
+
+app.post('/api/orders', async (req, res) => {
+    const { tableId, customerName, customerPhone, items, orderType, total, containerFee, deliveryFee, subtotal, waiter } = req.body;
+    const orderNumber = `ORD-${Date.now()}`;
+    try {
+        const orderResult = await pool.query(
+            `INSERT INTO orders (order_number, table_id, customer_name, customer_phone, total, order_type, status, waiter)
+             VALUES ($1, $2, $3, $4, $5, $6, 'pending', $7) RETURNING *`,
+            [orderNumber, tableId || 0, customerName, customerPhone || '', total, orderType || 'dine_in', waiter || null]
+        );
+        const order = orderResult.rows[0];
+        for (const item of items) {
+            await pool.query(
+                `INSERT INTO order_items (order_id, item_name, item_price, quantity, modifiers)
+                 VALUES ($1, $2, $3, $4, $5)`,
+                [order.id, item.name, item.price, item.quantity, item.modifiers || []]
+            );
+        }
+        io.emit('new_order', order);
+        res.json(order);
+    } catch (err) {
+        console.error('Error creating order:', err);
+        res.status(500).json({ error: 'Failed to create order' });
+    }
+});
+
+// PUT /api/orders/:id - Update existing order (waiter editing)
+app.put('/api/orders/:id', async (req, res) => {
+    const { id } = req.params;
+    console.log("PUT order:", id);
+    const { waiter, tableId, customerName, customerPhone, items, orderType, total } = req.body;
+    try {
+        await pool.query(
+            `UPDATE orders SET 
+                waiter = $1,
+                table_id = $2,
+                customer_name = $3,
+                customer_phone = $4,
+                order_type = $5,
+                total = $6,
+                updated_at = NOW()
+             WHERE id = $7`,
+            [waiter, tableId || 0, customerName, customerPhone || '', orderType || 'dine_in', total, id]
         );
         
-        if (discountResult.rows.length > 0) {
-            const disc = discountResult.rows[0];
-            if (disc.type === 'percentage') {
-                discount = subtotal * (disc.value / 100);
-            } else {
-                discount = disc.value;
-            }
-            discountDetails = disc;
-            
-            await pool.query('UPDATE discounts SET used_count = used_count + 1 WHERE id = $1', [disc.id]);
+        // Update order items - delete old and insert new
+        await pool.query('DELETE FROM order_items WHERE order_id = $1', [id]);
+        for (const item of items) {
+            await pool.query(
+                `INSERT INTO order_items (order_id, item_name, item_price, quantity, modifiers)
+                 VALUES ($1, $2, $3, $4, $5)`,
+                [id, item.name, item.price, item.quantity, item.modifiers || []]
+            );
         }
+        
+        const result = await pool.query('SELECT * FROM orders WHERE id = $1', [id]);
+        const itemsResult = await pool.query('SELECT * FROM order_items WHERE order_id = $1', [id]);
+        result.rows[0].items = itemsResult.rows;
+        io.emit('order_updated', result.rows[0]);
+        res.json(result.rows[0]);
+    } catch (err) {
+        console.error('PUT order error:', err);
+        res.status(500).json({ error: 'Failed to update order' });
     }
-    
-    const total = subtotal + tax - discount;
-    const orderNumber = `ORD-${Date.now()}`;
-    
-    const orderResult = await pool.query(
-        `INSERT INTO orders (order_number, table_id, customer_name, customer_phone, total, tax, discount, status, order_type, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
-        [orderNumber, tableId, customerName, customerPhone, total, tax, discount, 'pending', orderType || 'dine_in', req.userId]
-    );
-    
-    const order = orderResult.rows[0];
-    
-    for (const item of items) {
-        await pool.query(
-            `INSERT INTO order_items (order_id, item_name, item_price, quantity, modifiers, course_type)
-             VALUES ($1, $2, $3, $4, $5, $6)`,
-            [order.id, item.name, item.price, item.quantity, item.modifiers || [], item.course_type || null]
+});
+
+app.put('/api/orders/:id/status', async (req, res) => {
+    const { id } = req.params;
+    const { status, paid_by, payment_method, void_reason, amount_paid } = req.body;
+    try {
+        if (status === 'paid') {
+            await pool.query('UPDATE orders SET status = $1, updated_at = NOW(), paid_at = NOW(), paid_by = $2, payment_method = $3, amount_paid = total WHERE id = $4', [status, paid_by || null, payment_method || null, id]);
+        } else if (status === 'voided') {
+            await pool.query('UPDATE orders SET status = $1, updated_at = NOW(), voided_by = $3, void_reason = $4, voided_at = NOW() WHERE id = $2', [status, id, paid_by || null, void_reason || null]);
+        } else if (status === 'partial') {
+            await pool.query('UPDATE orders SET status = $1, updated_at = NOW(), amount_paid = $3 WHERE id = $2', [status, id, amount_paid || 0]);
+        } else {
+            await pool.query('UPDATE orders SET status = $1, updated_at = NOW() WHERE id = $2', [status, id]);
+        }
+        const result = await pool.query('SELECT * FROM orders WHERE id = $1', [id]);
+        io.emit('order_status_changed', result.rows[0]);
+        res.json(result.rows[0]);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to update order' });
+    }
+});
+
+app.post('/api/orders/:id/void', async (req, res) => {
+    const { id } = req.params;
+    const { reason } = req.body;
+    try {
+        const orderResult = await pool.query('SELECT * FROM orders WHERE id = $1', [id]);
+        if (orderResult.rows.length === 0) return res.status(404).json({ error: 'Order not found' });
+        await pool.query('UPDATE orders SET status = $1, updated_at = NOW() WHERE id = $2', ['voided', id]);
+        await pool.query(`INSERT INTO void_logs (order_id, void_type, reason, amount) VALUES ($1, 'void', $2, $3)`, [id, reason, orderResult.rows[0].total]);
+        res.json({ message: 'Order voided successfully' });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to void order' });
+    }
+});
+
+app.post('/api/orders/:id/discount', async (req, res) => {
+    res.json({ message: 'Discount applied' });
+});
+
+// ============ TABLES ENDPOINTS ============
+app.get('/api/tables', (req, res) => {
+    const tables = [1,2,3,4,5,6,7,8,9,10].map(i => ({ id: i, number: `Table ${i}`, status: "free" }));
+    res.json(tables);
+});
+
+// ============ USERS/STAFF ENDPOINTS ============
+app.get('/api/users', async (req, res) => {
+    try {
+        const result = await pool.query('SELECT id, username, full_name, role, pin_code, is_active, created_at FROM users ORDER BY id');
+        res.json(result.rows);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Database error' });
+    }
+});
+
+app.post('/api/users', async (req, res) => {
+    const { username, full_name, role, pin_code } = req.body;
+    try {
+        const result = await pool.query(
+            'INSERT INTO users (username, full_name, role, pin_code, is_active, password) VALUES ($1, $2, $3, $4, true, $5) RETURNING *',
+            [username, full_name, role, pin_code, pin_code + 'hash']
         );
+        res.json(result.rows[0]);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to add user' });
     }
-    
-    io.emit('new_order', order);
-    res.json(order);
 });
 
-// Void/Refund order
-app.post('/api/orders/:id/void', verifyToken, async (req, res) => {
+app.put('/api/users/:id', async (req, res) => {
     const { id } = req.params;
-    const { reason, voidType } = req.body;
-    
-    // Check if user is authorized (admin or manager only)
-    if (!['admin', 'manager'].includes(req.userRole)) {
-        return res.status(403).json({ error: 'Only admin/manager can void orders' });
+    const { full_name, role, pin_code } = req.body;
+    try {
+        await pool.query('UPDATE users SET full_name = $1, role = $2, pin_code = $3 WHERE id = $4', [full_name, role, pin_code, id]);
+        res.json({ message: 'Updated' });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to update user' });
     }
-    
-    const order = await pool.query('SELECT * FROM orders WHERE id = $1', [id]);
-    if (order.rows.length === 0) {
-        return res.status(404).json({ error: 'Order not found' });
-    }
-    
-    await pool.query(
-        `INSERT INTO void_logs (order_id, voided_by, void_type, reason, amount)
-         VALUES ($1, $2, $3, $4, $5)`,
-        [id, req.userId, voidType, reason, order.rows[0].total]
-    );
-    
-    await pool.query('UPDATE orders SET status = $1 WHERE id = $2', ['voided', id]);
-    
-    io.emit('order_voided', { orderId: id, reason });
-    res.json({ message: 'Order voided successfully' });
 });
 
-// Apply discount to order
-app.post('/api/orders/:id/discount', verifyToken, async (req, res) => {
+app.put('/api/users/:id/toggle', async (req, res) => {
     const { id } = req.params;
-    const { discountCode, approvedBy } = req.body;
-    
-    const order = await pool.query('SELECT * FROM orders WHERE id = $1', [id]);
-    if (order.rows.length === 0) {
-        return res.status(404).json({ error: 'Order not found' });
+    const { active } = req.body;
+    try {
+        await pool.query('UPDATE users SET is_active = $1 WHERE id = $2', [active, id]);
+        res.json({ message: 'Toggled' });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to toggle user' });
     }
-    
-    const discountResult = await pool.query(
-        'SELECT * FROM discounts WHERE code = $1',
-        [discountCode]
-    );
-    
-    if (discountResult.rows.length === 0) {
-        return res.status(404).json({ error: 'Discount code not found' });
+});
+
+app.delete('/api/users/:id', async (req, res) => {
+    const { id } = req.params;
+    try {
+        await pool.query('DELETE FROM users WHERE id = $1', [id]);
+        res.json({ message: 'Deleted' });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to delete user' });
     }
-    
-    const discount = discountResult.rows[0];
-    let discountAmount = 0;
-    
-    if (discount.type === 'percentage') {
-        discountAmount = order.rows[0].total * (discount.value / 100);
+});
+
+// ============ DISCOUNTS ENDPOINTS ============
+app.get('/api/discounts', async (req, res) => {
+    try {
+        const result = await pool.query('SELECT * FROM discounts ORDER BY id');
+        res.json(result.rows);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Database error' });
+    }
+});
+
+app.post('/api/discounts', async (req, res) => {
+    const { code, description, type, value, valid_until } = req.body;
+    try {
+        const result = await pool.query(
+            'INSERT INTO discounts (code, description, type, value, valid_until, max_uses, active) VALUES ($1, $2, $3, $4, $5, 100, true) RETURNING *',
+            [code, description, type, value, valid_until]
+        );
+        res.json(result.rows[0]);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to add discount' });
+    }
+});
+
+app.put('/api/discounts/:id/toggle', async (req, res) => {
+    const { id } = req.params;
+    const { active } = req.body;
+    try {
+        await pool.query('UPDATE discounts SET active = $1 WHERE id = $2', [active, id]);
+        res.json({ message: 'Toggled' });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to toggle discount' });
+    }
+});
+
+app.delete('/api/discounts/:id', async (req, res) => {
+    const { id } = req.params;
+    try {
+        await pool.query('DELETE FROM discounts WHERE id = $1', [id]);
+        res.json({ message: 'Deleted' });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to delete discount' });
+    }
+});
+
+// ============ SYSTEM SETTINGS ENDPOINTS ============
+app.get('/api/settings', async (req, res) => {
+    try {
+        const result = await pool.query('SELECT * FROM system_settings LIMIT 1');
+        if (result.rows.length === 0) {
+            await pool.query('INSERT INTO system_settings (restaurant_name) VALUES ($1)', ['Smart Eat POS']);
+            const newResult = await pool.query('SELECT * FROM system_settings LIMIT 1');
+            res.json(newResult.rows[0]);
+        } else {
+            res.json(result.rows[0]);
+        }
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Database error' });
+    }
+});
+
+app.put('/api/settings', async (req, res) => {
+    const { restaurant_name, restaurant_phone, restaurant_email, restaurant_address, receipt_header, receipt_footer, vat_rate, service_charge } = req.body;
+    try {
+        await pool.query(`UPDATE system_settings SET
+            restaurant_name = $1, restaurant_phone = $2, restaurant_email = $3, restaurant_address = $4,
+            receipt_header = $5, receipt_footer = $6, vat_rate = $7, service_charge = $8, updated_at = NOW()`,
+            [restaurant_name, restaurant_phone, restaurant_email, restaurant_address, receipt_header, receipt_footer, vat_rate, service_charge]);
+        res.json({ message: 'Settings updated' });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to update settings' });
+    }
+});
+
+// ============ REPORTS ENDPOINTS ============
+app.get('/api/reports/performance', async (req, res) => {
+    try {
+        const today = new Date().toISOString().split('T')[0];
+        const salesResult = await pool.query("SELECT COALESCE(SUM(total), 0) as total FROM orders WHERE status = 'paid' AND DATE(paid_at) = $1", [today]);
+        const voidResult = await pool.query("SELECT COUNT(*) as count, COALESCE(SUM(amount), 0) as total FROM void_logs WHERE DATE(created_at) = $1", [today]);
+        res.json({ todaySales: salesResult.rows[0].total, voidsToday: voidResult.rows[0].count, voidAmountToday: voidResult.rows[0].total, avgPrepTimeMinutes: 0 });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Database error' });
+    }
+});
+
+app.get('/api/reports/waiter-sales', async (req, res) => {
+    try {
+        const result = await pool.query(`
+            SELECT COALESCE(o.waiter, 'Unknown') as waiter_name, COUNT(o.id) as order_count, COALESCE(SUM(o.total), 0) as total_sales
+            FROM orders o WHERE o.status = 'paid' GROUP BY o.waiter ORDER BY total_sales DESC
+        `);
+        res.json(result.rows);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Database error' });
+    }
+});
+
+// ============ AUDIT LOGS ============
+app.post("/api/audit-logs", async (req, res) => {
+    const { user_name, user_role, action, details, ip_address } = req.body;
+    try {
+        await pool.query(
+            "INSERT INTO audit_logs (user_name, user_role, action, details, ip_address) VALUES ($1, $2, $3, $4, $5)",
+            [user_name, user_role, action, details, ip_address]
+        );
+        res.json({ message: "Logged" });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Failed to log" });
+    }
+});
+
+app.get("/api/audit-logs", async (req, res) => {
+    try {
+        const result = await pool.query("SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 500");
+        res.json(result.rows);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Database error" });
+    }
+});
+
+// ============ BACKUP ENDPOINTS ============
+app.get('/api/backups', (req, res) => {
+    const backupDir = path.join(__dirname, '../backups');
+    if (!fs.existsSync(backupDir)) {
+        return res.json([]);
+    }
+    const files = fs.readdirSync(backupDir)
+        .filter(f => f.startsWith('bulanda_backup_') && f.endsWith('.json'))
+        .map(f => {
+            const stats = fs.statSync(path.join(backupDir, f));
+            return { name: f, date: stats.mtime, size: stats.size };
+        })
+        .sort((a, b) => b.date - a.date);
+    res.json(files);
+});
+
+app.get('/api/backups/download/:filename', (req, res) => {
+    const filepath = path.join(__dirname, '../backups', req.params.filename);
+    if (fs.existsSync(filepath)) {
+        res.download(filepath);
     } else {
-        discountAmount = discount.value;
+        res.status(404).json({ error: 'File not found' });
     }
-    
-    await pool.query(
-        `INSERT INTO void_logs (order_id, voided_by, void_type, reason, amount, approved_by)
-         VALUES ($1, $2, 'discount', $3, $4, $5)`,
-        [id, req.userId, `Discount applied: ${discountCode}`, discountAmount, approvedBy]
-    );
-    
-    const newTotal = order.rows[0].total - discountAmount;
-    await pool.query('UPDATE orders SET total = $1, discount = $2 WHERE id = $3', [newTotal, discountAmount, id]);
-    
-    res.json({ message: 'Discount applied', newTotal });
 });
 
-// Get all orders with filters
-app.get('/api/orders', verifyToken, async (req, res) => {
-    const { status, startDate, endDate } = req.query;
-    let query = 'SELECT * FROM orders';
-    let params = [];
-    
-    if (status || startDate) {
-        query += ' WHERE';
-        if (status) {
-            params.push(status);
-            query += ` status = $${params.length}`;
+app.post('/api/backups/create', (req, res) => {
+    const { exec } = require('child_process');
+    exec('/home/ephraim/smart-eat-pos/scripts/backup.sh', (error, stdout, stderr) => {
+        if (error) {
+            console.error(error);
+            return res.status(500).json({ error: 'Backup failed' });
         }
-        if (startDate && endDate) {
-            if (status) query += ' AND';
-            params.push(startDate, endDate);
-            query += ` created_at BETWEEN $${params.length-1} AND $${params.length}`;
-        }
-    }
-    
-    query += ' ORDER BY created_at DESC';
-    const result = await pool.query(query, params);
-    
-    // Get items for each order
-    for (const order of result.rows) {
-        const items = await pool.query('SELECT * FROM order_items WHERE order_id = $1', [order.id]);
-        order.items = items.rows;
-    }
-    
-    res.json(result.rows);
-});
-
-// Update order status
-app.put('/api/orders/:id/status', verifyToken, async (req, res) => {
-    const { id } = req.params;
-    const { status } = req.body;
-    
-    await pool.query('UPDATE orders SET status = $1, updated_at = NOW() WHERE id = $2', [status, id]);
-    const order = await pool.query('SELECT * FROM orders WHERE id = $1', [id]);
-    
-    io.emit('order_status_changed', order.rows[0]);
-    res.json(order.rows[0]);
-});
-
-// Get performance metrics
-app.get('/api/reports/performance', verifyToken, async (req, res) => {
-    const today = new Date().toISOString().split('T')[0];
-    
-    const totalSales = await pool.query(
-        "SELECT COALESCE(SUM(total), 0) as total FROM orders WHERE status = 'paid' AND DATE(created_at) = $1",
-        [today]
-    );
-    
-    const avgPrepTime = await pool.query(`
-        SELECT AVG(EXTRACT(EPOCH FROM (updated_at - created_at))/60) as avg_minutes
-        FROM orders WHERE status IN ('ready', 'paid')
-    `);
-    
-    const voidCount = await pool.query(
-        "SELECT COUNT(*) as count, COALESCE(SUM(amount), 0) as total FROM void_logs WHERE DATE(created_at) = $1",
-        [today]
-    );
-    
-    res.json({
-        todaySales: totalSales.rows[0].total,
-        avgPrepTimeMinutes: avgPrepTime.rows[0].avg_minutes || 0,
-        voidsToday: voidCount.rows[0].count,
-        voidAmountToday: voidCount.rows[0].total
+        res.json({ message: 'Backup created successfully', output: stdout });
     });
 });
 
-// Get menu (from memory for now)
-const menu = [
-    { id: 1, name: "Margherita Pizza", price: 1299, category: "Pizza", prep_time: 15 },
-    { id: 2, name: "Pepperoni Pizza", price: 1499, category: "Pizza", prep_time: 15 },
-    { id: 3, name: "Caesar Salad", price: 899, category: "Salad", prep_time: 8 },
-    { id: 4, name: "Burger", price: 1099, category: "Main", prep_time: 12 },
-    { id: 5, name: "Coke", price: 299, category: "Drinks", prep_time: 2 }
-];
-
-app.get('/api/menu', (req, res) => res.json(menu));
-app.get('/api/tables', (req, res) => res.json([
-    { id: 1, number: "Table 1", status: "free", seats: 4 },
-    { id: 2, number: "Table 2", status: "occupied", seats: 2 },
-    { id: 3, number: "Table 3", status: "free", seats: 4 },
-    { id: 4, number: "Table 4", status: "free", seats: 6 }
-]));
-
-// WebSocket
+// ============ WEB SOCKET ============
 io.on('connection', (socket) => {
     console.log('Client connected:', socket.id);
     socket.on('disconnect', () => console.log('Client disconnected:', socket.id));
 });
 
-const PORT = 5000;
-server.listen(PORT, () => console.log(`🚀 Server on http://localhost:${PORT}`));
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, "0.0.0.0", () => {
+    console.log(`🚀 Server running on http://localhost:${PORT}`);
+    console.log(`📦 Database: bulanda_canteen`);
+    console.log(`🍕 Smart Eat POS POS System Ready`);
+});
+

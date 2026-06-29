@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Expires" content="0">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <title>Voids & Refunds - Smart Eat POS Admin</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="/css/style.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="admin-container">
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2 id="restaurantName">🍕 Smart Eat POS</h2>
+            <p id="userRoleDisplay"></p>
+        </div>
+        <div class="sidebar-nav">
+            <a href="/admin/index.html" class="nav-item">📊 Dashboard</a>
+            <a href="/admin/orders.html" class="nav-item">📋 Order Management</a>
+            <a href="/admin/menu.html" class="nav-item">🍽️ Menu Management</a>
+            <a href="/admin/staff.html" class="nav-item">👥 Staff Management</a>
+            <a href="/admin/roles.html" class="nav-item">🔐 Roles & Permissions</a>
+            <a href="/admin/payments.html" class="nav-item">💳 Payments</a>
+            <a href="/admin/voids.html" class="nav-item">⚠️ Voids & Refunds</a>
+            <a href="/admin/analytics.html" class="nav-item">📈 Reports & Analytics</a>
+            <a href="/admin/audit.html" class="nav-item">📜 Audit Logs</a>
+            <a href="/admin/discounts.html" class="nav-item">🏷️ Discounts</a>
+            <a href="/admin/tax.html" class="nav-item">🧾 Tax Settings</a>
+            <a href="/admin/settings.html" class="nav-item">⚙️ System Settings</a>
+            <a href="/admin/backup.html" class="nav-item">💾 Backup & Data</a>
+        </div>
+    </div>
+    <div class="main-content">
+        <div class="header">
+            <h2>⚠️ Voids & Refunds</h2>
+            <div><span id="adminNameDisplay"></span><button class="logout-btn" onclick="logout()">Logout</button></div>
+        </div>
+        <div style="background:#fff;border-radius:16px;padding:20px">
+            <div class="filter-bar">
+                <input type="date" id="voidDateFilter" class="filter-input" onchange="loadVoids()">
+                <button class="btn btn-primary" onclick="loadVoids()">Filter</button>
+                <button class="btn btn-success" onclick="exportVoids()">📥 Export CSV</button>
+            </div>
+            <div id="voidsList"></div>
+            <div class="stats-grid" style="margin-top:20px">
+                <div class="stat-card"><div class="stat-number" id="totalVoids">KSh 0</div><div class="stat-label">Total Voided Amount</div></div>
+                <div class="stat-card"><div class="stat-number" id="voidCount">0</div><div class="stat-label">Number of Voids</div></div>
+            </div>
+        </div>
+    </div>
+</div>
+<div id="voidDetailModal" class="modal">
+    <div class="modal-content">
+        <h3>⚠️ Void Details</h3>
+        <div id="voidDetailContent"></div>
+        <button onclick="closeModal('voidDetailModal')" class="btn btn-primary">Close</button>
+    </div>
+</div>
+<div id="notification"></div>
+<script src="/admin/admin.js"></script>
+<script>
+let allOrders = [];
+async function loadVoids() {
+    allOrders = await fetchAPI('/api/orders');
+    let voidedOrders = allOrders.filter(o => o.status === 'voided');
+    const date = document.getElementById('voidDateFilter')?.value || '';
+    if (date) voidedOrders = voidedOrders.filter(o => o.voided_at?.startsWith(date));
+    const totalAmount = voidedOrders.reduce((s, o) => s + parseFloat(o.total), 0);
+    document.getElementById('totalVoids').innerText = `KSh ${totalAmount.toFixed(2)}`;
+    document.getElementById('voidCount').innerText = voidedOrders.length;
+    const html = `<table class="data-table"><thead><tr><th>Order #</th><th>Customer</th><th>Waiter</th><th>Voided By</th><th>Amount</th><th>Reason</th><th>Date</th><th>Actions</th></tr></thead><tbody>${
+        voidedOrders.map(o => `<tr>
+            <td>#${o.id}</td>
+            <td>${o.customer_name || 'Guest'}</td>
+            <td>${o.waiter || '-'}</td>
+            <td>${o.voided_by || '-'}</td>
+            <td>KSh ${parseFloat(o.total).toFixed(2)}</td>
+            <td>${o.void_reason || '-'}</td>
+            <td>${o.voided_at ? new Date(o.voided_at).toLocaleString() : 'N/A'}</td>
+            <td><button class="btn btn-primary btn-sm" onclick="viewVoidDetails(${o.id})">View Details</button></td>
+        </tr>`).join('')
+    }</tbody></table>`;
+    document.getElementById('voidsList').innerHTML = html;
+}
+function viewVoidDetails(orderId) {
+    const order = allOrders.find(o => o.id === orderId);
+    if (!order) return;
+    const itemsHtml = order.items?.map(item => `
+        <div class="order-detail-row"><span>${item.quantity}x ${item.item_name}</span><span>KSh ${parseFloat(item.item_price).toFixed(2)}</span></div>
+        ${item.modifiers?.length ? `<div style="font-size:11px;margin-left:15px">📌 ${item.modifiers.join(', ')}</div>` : ''}
+    `).join('') || '';
+    document.getElementById('voidDetailContent').innerHTML = `
+        <div><h4>Voided Order #${order.id}</h4>
+        <div class="order-detail-row"><span>👤 Customer:</span><span>${order.customer_name || 'Guest'}</span></div>
+        <div class="order-detail-row"><span>👨‍🍳 Waiter:</span><span>${order.waiter || '-'}</span></div>
+        <div class="order-detail-row"><span>⚠️ Voided by:</span><span>${order.voided_by || '-'}</span></div>
+        <div class="order-detail-row"><span>📝 Reason:</span><span>${order.void_reason || '-'}</span></div>
+        <div class="order-detail-row"><span>🕐 Void Time:</span><span>${order.voided_at ? new Date(order.voided_at).toLocaleString() : 'N/A'}</span></div>
+        <div class="order-detail-row"><span>💰 Original Amount:</span><span>KSh ${parseFloat(order.total).toFixed(2)}</span></div>
+        <hr><h4>Items Ordered</h4>${itemsHtml}
+        </div>
+    `;
+    document.getElementById('voidDetailModal').style.display = 'flex';
+}
+function exportVoids() {
+    let csv = "Order ID,Customer,Waiter,Voided By,Amount,Reason,Date\n";
+    const voidedOrders = allOrders.filter(o => o.status === 'voided');
+    voidedOrders.forEach(o => {
+        csv += `${o.id},${o.customer_name || 'Guest'},${o.waiter || '-'},${o.voided_by || '-'},${parseFloat(o.total).toFixed(2)},${o.void_reason || '-'},${o.voided_at ? new Date(o.voided_at).toLocaleString() : 'N/A'}\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `voids_export_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    showNotification("Voids exported to CSV");
+}
+function logout() { localStorage.clear(); window.location.href = '/admin/login.html'; }
+loadSystemSettings();
+loadVoids();
+setInterval(loadVoids, 30000);
+</script>
+    <script>
+        // Prevent back button after logout
+        window.addEventListener("pageshow", function(event) {
+            if (event.persisted || (window.performance && window.performance.navigation.type === 2)) {
+                if (!localStorage.getItem("admin_logged_in")) {
+                    window.location.href = "/admin/login.html";
+                }
+            }
+        });
+    </script>
+</body>
+</html>

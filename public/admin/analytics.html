@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Expires" content="0">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <title>Reports & Analytics - Smart Eat POS Admin</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="/css/style.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="admin-container">
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2 id="restaurantName">🍕 Smart Eat POS</h2>
+            <p id="userRoleDisplay"></p>
+        </div>
+        <div class="sidebar-nav">
+            <a href="/admin/index.html" class="nav-item">📊 Dashboard</a>
+            <a href="/admin/orders.html" class="nav-item">📋 Order Management</a>
+            <a href="/admin/menu.html" class="nav-item">🍽️ Menu Management</a>
+            <a href="/admin/staff.html" class="nav-item">👥 Staff Management</a>
+            <a href="/admin/roles.html" class="nav-item">🔐 Roles & Permissions</a>
+            <a href="/admin/payments.html" class="nav-item">💳 Payments</a>
+            <a href="/admin/voids.html" class="nav-item">⚠️ Voids & Refunds</a>
+            <a href="/admin/analytics.html" class="nav-item">📈 Reports & Analytics</a>
+            <a href="/admin/audit.html" class="nav-item">📜 Audit Logs</a>
+            <a href="/admin/discounts.html" class="nav-item">🏷️ Discounts</a>
+            <a href="/admin/tax.html" class="nav-item">🧾 Tax Settings</a>
+            <a href="/admin/settings.html" class="nav-item">⚙️ System Settings</a>
+            <a href="/admin/backup.html" class="nav-item">💾 Backup & Data</a>
+        </div>
+    </div>
+    <div class="main-content">
+        <div class="header">
+            <h2>📈 Reports & Analytics</h2>
+            <div><span id="adminNameDisplay"></span><button class="logout-btn" onclick="logout()">Logout</button></div>
+        </div>
+        <div style="background:#fff;border-radius:16px;padding:20px">
+            <div class="filter-bar">
+                <button class="btn btn-primary" onclick="loadAnalytics('daily')">Daily (Last 7 Days)</button>
+                <button class="btn btn-primary" onclick="loadAnalytics('weekly')">Weekly (Last 5 Weeks)</button>
+                <button class="btn btn-primary" onclick="loadAnalytics('monthly')">Monthly (Last 12 Months)</button>
+                <input type="date" id="analyticsStart" class="filter-input"> to
+                <input type="date" id="analyticsEnd" class="filter-input">
+                <button class="btn btn-primary" onclick="loadAnalytics('custom')">Apply</button>
+                <button class="btn btn-success" onclick="exportAnalytics()">📥 Export Report</button>
+            </div>
+            <div class="graph-container">
+                <canvas id="analyticsChart"></canvas>
+            </div>
+            <div id="analyticsSummary" style="margin-top:20px"></div>
+            <div id="topItemsList" style="margin-top:20px"></div>
+        </div>
+    </div>
+</div>
+<div id="notification"></div>
+<script src="/admin/admin.js"></script>
+<script>
+let allOrders = [];
+let analyticsChart = null;
+async function loadAnalytics(type) {
+    allOrders = await fetchAPI('/api/orders');
+    const paidOrders = allOrders.filter(o => o.status === 'paid');
+    let labels = [], data = [];
+    const now = new Date();
+    if (type === 'daily') {
+        for (let i = 6; i >= 0; i--) {
+            const d = new Date(now);
+            d.setDate(now.getDate() - i);
+            const dateStr = d.toISOString().split('T')[0];
+            labels.push(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+            const dailyTotal = paidOrders.filter(o => o.paid_at?.startsWith(dateStr)).reduce((s, o) => s + parseFloat(o.total), 0);
+            data.push(dailyTotal);
+        }
+    } else if (type === 'weekly') {
+        for (let i = 4; i >= 0; i--) {
+            const start = new Date(now);
+            start.setDate(now.getDate() - (now.getDay() + 7 * i));
+            labels.push(`Week ${5 - i}`);
+            const weeklyTotal = paidOrders.filter(o => {
+                const paidDate = new Date(o.paid_at);
+                const end = new Date(start);
+                end.setDate(start.getDate() + 6);
+                return paidDate >= start && paidDate <= end;
+            }).reduce((s, o) => s + parseFloat(o.total), 0);
+            data.push(weeklyTotal);
+        }
+    } else if (type === 'monthly') {
+        for (let i = 11; i >= 0; i--) {
+            const d = new Date(now);
+            d.setMonth(now.getMonth() - i);
+            const monthStr = d.toISOString().slice(0, 7);
+            labels.push(d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }));
+            const monthlyTotal = paidOrders.filter(o => o.paid_at?.startsWith(monthStr)).reduce((s, o) => s + parseFloat(o.total), 0);
+            data.push(monthlyTotal);
+        }
+    } else if (type === 'custom') {
+        const start = new Date(document.getElementById('analyticsStart').value);
+        const end = new Date(document.getElementById('analyticsEnd').value);
+        if (start && end) {
+            const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+            for (let i = 0; i <= days; i++) {
+                const d = new Date(start);
+                d.setDate(start.getDate() + i);
+                labels.push(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+                const dayTotal = paidOrders.filter(o => o.paid_at?.startsWith(d.toISOString().split('T')[0])).reduce((s, o) => s + parseFloat(o.total), 0);
+                data.push(dayTotal);
+            }
+        }
+    }
+    if (analyticsChart) analyticsChart.destroy();
+    const ctx = document.getElementById('analyticsChart').getContext('2d');
+    analyticsChart = new Chart(ctx, {
+        type: 'bar',
+        data: { labels: labels, datasets: [{ label: 'Sales (KES)', data: data, backgroundColor: '#3b82f6', borderRadius: 8 }] },
+        options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'top' } } }
+    });
+    const total = data.reduce((s, v) => s + v, 0);
+    const avg = data.length > 0 ? total / data.length : 0;
+    document.getElementById('analyticsSummary').innerHTML = `
+        <div class="stats-grid" style="grid-template-columns:repeat(3,1fr)">
+            <div class="stat-card"><div class="stat-number">KSh ${total.toFixed(2)}</div><div class="stat-label">Total Sales</div></div>
+            <div class="stat-card"><div class="stat-number">KSh ${avg.toFixed(2)}</div><div class="stat-label">Average per Period</div></div>
+            <div class="stat-card"><div class="stat-number">${paidOrders.length}</div><div class="stat-label">Total Orders</div></div>
+        </div>
+    `;
+    const itemSales = {};
+    allOrders.forEach(order => {
+        if (order.status === 'paid') {
+            order.items?.forEach(item => {
+                itemSales[item.item_name] = (itemSales[item.item_name] || 0) + item.quantity;
+            });
+        }
+    });
+    const topItems = Object.entries(itemSales).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    document.getElementById('topItemsList').innerHTML = `
+        <h4>🏆 Top 5 Selling Items</h4>
+        <div class="stats-grid" style="grid-template-columns:repeat(5,1fr);margin-top:10px">
+            ${topItems.map(([name, qty]) => `
+                <div class="stat-card"><div class="stat-number">${qty}</div><div class="stat-label">${name}</div></div>
+            `).join('')}
+        </div>
+    `;
+}
+function exportAnalytics() {
+    let csv = "Period,Sales (KES)\n";
+    if (analyticsChart && analyticsChart.data) {
+        for (let i = 0; i < analyticsChart.data.labels.length; i++) {
+            csv += `${analyticsChart.data.labels[i]},${analyticsChart.data.datasets[0].data[i]}\n`;
+        }
+    }
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `analytics_report_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    showNotification("Analytics report exported");
+}
+function logout() { localStorage.clear(); window.location.href = '/admin/login.html'; }
+loadSystemSettings();
+loadAnalytics('weekly');
+</script>
+    <script>
+        // Prevent back button after logout
+        window.addEventListener("pageshow", function(event) {
+            if (event.persisted || (window.performance && window.performance.navigation.type === 2)) {
+                if (!localStorage.getItem("admin_logged_in")) {
+                    window.location.href = "/admin/login.html";
+                }
+            }
+        });
+    </script>
+</body>
+</html>

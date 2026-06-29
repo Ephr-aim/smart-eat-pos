@@ -1,54 +1,64 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Smart Eat POS - Select Role</title>
+    <title>Smart Eat POS POS</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: 'Inter', sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        .hero {
             min-height: 100vh;
             display: flex;
-            justify-content: center;
             align-items: center;
-            padding: 20px;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px;
         }
-        .container {
-            max-width: 1000px;
-            margin: 0 auto;
+        .dashboard-card {
+            background: rgba(255,255,255,0.98);
+            border-radius: 40px;
+            padding: 50px;
+            max-width: 1200px;
+            width: 100%;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.25);
         }
-        .header {
+        .logo-section {
             text-align: center;
             margin-bottom: 50px;
         }
-        .header h1 {
+        .logo-section h1 {
             font-size: 48px;
-            color: white;
+            font-weight: 800;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
             margin-bottom: 10px;
         }
-        .header p {
-            font-size: 18px;
-            color: rgba(255,255,255,0.8);
+        .logo-section p {
+            color: #64748b;
+            font-size: 16px;
+            letter-spacing: 2px;
         }
         .role-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 30px;
+            margin-bottom: 40px;
         }
         .role-card {
-            background: white;
-            border-radius: 30px;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-radius: 28px;
             padding: 40px 30px;
             text-align: center;
             cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 1px solid rgba(118,75,162,0.1);
         }
         .role-card:hover {
-            transform: translateY(-10px);
-            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(118,75,162,0.2);
+            border-color: rgba(118,75,162,0.3);
         }
         .role-icon {
             font-size: 64px;
@@ -56,77 +66,59 @@
         }
         .role-name {
             font-size: 24px;
-            font-weight: bold;
-            color: #1e293b;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
             margin-bottom: 10px;
         }
         .role-desc {
             font-size: 14px;
             color: #64748b;
-            margin-bottom: 20px;
+            line-height: 1.5;
         }
-        .role-pin {
-            background: #f3e8ff;
-            padding: 8px 16px;
-            border-radius: 30px;
-            font-size: 12px;
-            color: #764ba2;
-            display: inline-block;
+        .footer {
+            text-align: center;
+            padding-top: 30px;
+            border-top: 1px solid #e2e8f0;
+            color: #94a3b8;
+            font-size: 13px;
         }
         @media (max-width: 768px) {
-            .role-grid {
-                grid-template-columns: 1fr;
-                gap: 20px;
-            }
-            .header h1 {
-                font-size: 32px;
-            }
+            .dashboard-card { padding: 30px; }
+            .role-grid { grid-template-columns: 1fr; gap: 20px; }
+            .logo-section h1 { font-size: 32px; }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h1>🍕 SMART EAT POS</h1>
-            <p>Select your role to continue</p>
+<div class="hero">
+    <div class="dashboard-card">
+        <div class="logo-section">
+            <h1>🍕 Smart Eat POS</h1>
+            <p>Premium Restaurant Management System</p>
         </div>
         <div class="role-grid">
-            <!-- Waiter Card -->
-            <div class="role-card" onclick="goToPage('waiter')">
+            <div class="role-card" onclick="location.href='/pos.html'">
                 <div class="role-icon">👨‍🍳</div>
-                <div class="role-name">Waiter</div>
-                <div class="role-desc">Take orders, manage tables, serve customers</div>
-                <div class="role-pin">PIN: 1111, 2222, 3333, 4444</div>
+                <div class="role-name">Waiter POS</div>
+                <div class="role-desc">Take orders • Manage tables • Serve customers</div>
             </div>
-            
-            <!-- Cashier Card -->
-            <div class="role-card" onclick="goToPage('cashier')">
+            <div class="role-card" onclick="location.href='/cashier.html'">
                 <div class="role-icon">💰</div>
-                <div class="role-name">Cashier</div>
-                <div class="role-desc">Process payments, manage shifts, handle bills</div>
-                <div class="role-pin">PIN: 5555, 6666, 7777</div>
+                <div class="role-name">Cashier POS</div>
+                <div class="role-desc">Process payments • Manage shifts • Handle bills</div>
             </div>
-            
-            <!-- Admin Card -->
-            <div class="role-card" onclick="goToPage('admin')">
+            <div class="role-card" onclick="location.href='/admin/login.html'">
                 <div class="role-icon">👑</div>
                 <div class="role-name">Administrator</div>
-                <div class="role-desc">Full system control, reports, staff management</div>
-                <div class="role-pin">PIN: 1234</div>
+                <div class="role-desc">Full control • Reports • Staff management</div>
             </div>
         </div>
+        <div class="footer">
+            <p>Smart Eat POS - Smart Restaurant Management System</p>
+        </div>
     </div>
-
-    <script>
-        function goToPage(role) {
-            if (role === 'waiter') {
-                window.location.href = '/pos.html';
-            } else if (role === 'cashier') {
-                window.location.href = '/cashier.html';
-            } else if (role === 'admin') {
-                window.location.href = '/admin.html';
-            }
-        }
-    </script>
+</div>
 </body>
 </html>

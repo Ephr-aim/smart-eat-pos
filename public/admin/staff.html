@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Expires" content="0">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <title>Staff Management - Smart Eat POS Admin</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="/css/style.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="admin-container">
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2 id="restaurantName">🍕 Smart Eat POS</h2>
+            <p id="userRoleDisplay"></p>
+        </div>
+        <div class="sidebar-nav">
+            <a href="/admin/index.html" class="nav-item">📊 Dashboard</a>
+            <a href="/admin/orders.html" class="nav-item">📋 Order Management</a>
+            <a href="/admin/menu.html" class="nav-item">🍽️ Menu Management</a>
+            <a href="/admin/staff.html" class="nav-item">👥 Staff Management</a>
+            <a href="/admin/roles.html" class="nav-item">🔐 Roles & Permissions</a>
+            <a href="/admin/payments.html" class="nav-item">💳 Payments</a>
+            <a href="/admin/voids.html" class="nav-item">⚠️ Voids & Refunds</a>
+            <a href="/admin/analytics.html" class="nav-item">📈 Reports & Analytics</a>
+            <a href="/admin/audit.html" class="nav-item">📜 Audit Logs</a>
+            <a href="/admin/discounts.html" class="nav-item">🏷️ Discounts</a>
+            <a href="/admin/tax.html" class="nav-item">🧾 Tax Settings</a>
+            <a href="/admin/settings.html" class="nav-item">⚙️ System Settings</a>
+            <a href="/admin/backup.html" class="nav-item">💾 Backup & Data</a>
+        </div>
+    </div>
+    <div class="main-content">
+        <div class="header">
+            <h2>👥 Staff Management</h2>
+            <div><span id="adminNameDisplay"></span><button class="logout-btn" onclick="logout()">Logout</button></div>
+        </div>
+        <div style="background:#fff;border-radius:16px;padding:20px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:20px">
+                <h3>Staff Members</h3>
+                <button class="btn btn-primary" onclick="openAddStaffModal()">+ Add Staff</button>
+            </div>
+            <div id="staffList"></div>
+        </div>
+    </div>
+</div>
+<div id="staffModal" class="modal">
+    <div class="modal-content">
+        <h3 id="staffModalTitle">Add Staff</h3>
+        <div id="staffModalBody"></div>
+        <div style="display:flex; gap:10px; margin-top:20px;">
+            <button onclick="saveStaff()" class="btn btn-primary" style="flex:1">Save</button>
+            <button onclick="closeModal('staffModal')" class="btn" style="flex:1">Cancel</button>
+        </div>
+    </div>
+</div>
+<div id="notification"></div>
+<script src="/admin/admin.js"></script>
+<script>
+let staffMembers = [];
+
+async function loadStaff() {
+    staffMembers = await fetchAPI('/api/users');
+    renderStaffList();
+}
+
+function renderStaffList() {
+    const html = `<table class="data-table"><thead><tr><th>Name</th><th>Role</th><th>PIN</th><th>Status</th><th>Actions</th></tr></thead><tbody>${
+        staffMembers.map(s => `<tr>
+            <td><strong>${s.full_name || s.username}</strong></td>
+            <td><span class="role-badge role-${s.role}">${s.role}</span></td>
+            <td>${s.pin_code || '****'}</td>
+            <td><label class="switch"><input type="checkbox" ${s.is_active ? 'checked' : ''} onchange="toggleStaffStatus(${s.id})"><span class="slider"></span></label></td>
+            <td><button class="btn btn-primary btn-sm" onclick="editStaff(${s.id})">Edit</button> <button class="btn btn-danger btn-sm" onclick="deleteStaff(${s.id})">Delete</button></td>
+        </tr>`).join('')
+    }</tbody></table>`;
+    document.getElementById('staffList').innerHTML = html;
+}
+
+async function toggleStaffStatus(id) {
+    const staff = staffMembers.find(s => s.id === id);
+    if (staff) {
+        const newState = !staff.is_active;
+        await putAPI(`/api/users/${id}/toggle`, { active: newState });
+        await loadStaff();
+        addAuditLog("Staff", `Toggled ${staff.full_name || staff.username} status to ${newState}`);
+        showNotification(`${staff.full_name || staff.username} ${newState ? "activated" : "deactivated"}`);
+    }
+}
+
+function openAddStaffModal() {
+    document.getElementById('staffModalTitle').innerText = "Add Staff";
+    document.getElementById('staffModalBody').innerHTML = `
+        <div class="form-group">
+            <label style="display:block; margin-bottom:5px; font-weight:500">Full Name <span style="color:#ef4444">*</span></label>
+            <input type="text" id="newStaffName" placeholder="e.g., John Doe" style="width:100%; padding:10px; border:1px solid #e2e8f0; border-radius:8px;">
+        </div>
+        <div class="form-group">
+            <label style="display:block; margin-bottom:5px; font-weight:500">Username <span style="color:#ef4444">*</span></label>
+            <input type="text" id="newStaffUsername" placeholder="e.g., john_doe" style="width:100%; padding:10px; border:1px solid #e2e8f0; border-radius:8px;">
+        </div>
+        <div class="form-group">
+            <label style="display:block; margin-bottom:5px; font-weight:500">Role <span style="color:#ef4444">*</span></label>
+            <select id="newStaffRole" style="width:100%; padding:10px; border:1px solid #e2e8f0; border-radius:8px;">
+                <option value="waiter">👨‍🍳 Waiter</option>
+                <option value="cashier">💰 Cashier</option>
+                <option value="manager">📋 Manager</option>
+                <option value="kitchen">🍳 Kitchen</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label style="display:block; margin-bottom:5px; font-weight:500">PIN (4 digits) <span style="color:#ef4444">*</span></label>
+            <input type="text" id="newStaffPin" placeholder="e.g., 1234" maxlength="4" style="width:100%; padding:10px; border:1px solid #e2e8f0; border-radius:8px;">
+        </div>
+    `;
+    document.getElementById('staffModal').style.display = 'flex';
+}
+
+async function saveStaff() {
+    const isEdit = document.getElementById('editStaffId');
+    if (isEdit && isEdit.value) {
+        const data = {
+            full_name: document.getElementById('editStaffName').value,
+            role: document.getElementById('editStaffRole').value,
+            pin_code: document.getElementById('editStaffPin').value
+        };
+        await putAPI(`/api/users/${isEdit.value}`, data);
+        addAuditLog("Staff", `Updated staff ${data.full_name}`);
+        showNotification(`✅ ${data.full_name} updated successfully`);
+    } else {
+        const data = {
+            username: document.getElementById('newStaffUsername').value,
+            full_name: document.getElementById('newStaffName').value,
+            role: document.getElementById('newStaffRole').value,
+            pin_code: document.getElementById('newStaffPin').value
+        };
+        if (!data.username || !data.full_name || !data.pin_code) {
+            showNotification("Please fill all required fields");
+            return;
+        }
+        await postAPI('/api/users', data);
+        addAuditLog("Staff", `Added new staff ${data.full_name}`);
+        showNotification(`✅ ${data.full_name} added successfully`);
+    }
+    closeModal('staffModal');
+    await loadStaff();
+}
+
+function editStaff(id) {
+    const staff = staffMembers.find(s => s.id === id);
+    if (staff) {
+        document.getElementById('staffModalTitle').innerText = "Edit Staff";
+        document.getElementById('staffModalBody').innerHTML = `
+        <div class="form-group">
+            <label style="display:block; margin-bottom:5px; font-weight:500">Full Name</label>
+            <input type="text" id="editStaffName" value="${staff.full_name || staff.username}" style="width:100%; padding:10px; border:1px solid #e2e8f0; border-radius:8px;">
+        </div>
+        <div class="form-group">
+            <label style="display:block; margin-bottom:5px; font-weight:500">Role</label>
+            <select id="editStaffRole" style="width:100%; padding:10px; border:1px solid #e2e8f0; border-radius:8px;">
+                <option value="waiter" ${staff.role === 'waiter' ? 'selected' : ''}>👨‍🍳 Waiter</option>
+                <option value="cashier" ${staff.role === 'cashier' ? 'selected' : ''}>💰 Cashier</option>
+                <option value="manager" ${staff.role === 'manager' ? 'selected' : ''}>📋 Manager</option>
+                <option value="kitchen" ${staff.role === 'kitchen' ? 'selected' : ''}>🍳 Kitchen</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label style="display:block; margin-bottom:5px; font-weight:500">PIN (4 digits)</label>
+            <input type="text" id="editStaffPin" value="${staff.pin_code || ''}" placeholder="e.g., 1234" maxlength="4" style="width:100%; padding:10px; border:1px solid #e2e8f0; border-radius:8px;">
+        </div>
+        <input type="hidden" id="editStaffId" value="${staff.id}">
+    `;
+        document.getElementById('staffModal').style.display = 'flex';
+    }
+}
+
+async function deleteStaff(id) {
+    const staff = staffMembers.find(s => s.id === id);
+    if (confirm(`Delete "${staff.full_name || staff.username}" permanently?`)) {
+        await deleteAPI(`/api/users/${id}`);
+        await loadStaff();
+        addAuditLog("Staff", `Deleted staff ${staff.full_name || staff.username}`);
+        showNotification(`🗑️ ${staff.full_name || staff.username} deleted`);
+    }
+}
+
+function logout() { localStorage.clear(); window.location.href = '/admin/login.html'; }
+
+loadSystemSettings();
+loadStaff();
+</script>
+    <script>
+        // Prevent back button after logout
+        window.addEventListener("pageshow", function(event) {
+            if (event.persisted || (window.performance && window.performance.navigation.type === 2)) {
+                if (!localStorage.getItem("admin_logged_in")) {
+                    window.location.href = "/admin/login.html";
+                }
+            }
+        });
+    </script>
+</body>
+</html>

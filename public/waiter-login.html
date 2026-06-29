@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Waiter Login - Smart Eat POS</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <link href="" rel="stylesheet">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Inter',sans-serif;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh;display:flex;justify-content:center;align-items:center;padding:20px}
+        .login-container{background:#fff;border-radius:40px;padding:40px;max-width:500px;width:100%;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,0.2)}
+        .login-container h2{font-size:28px;margin-bottom:25px;color:#764ba2}
+        .login-container select{width:100%;padding:18px;margin:10px 0;border:2px solid #e2e8f0;border-radius:20px;font-size:18px;font-family:inherit}
+        .pin-display{background:#f3e8ff;padding:20px;border-radius:20px;margin:15px 0;font-size:32px;letter-spacing:15px;text-align:center;font-weight:bold;font-family:monospace}
+        .number-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+        .num-key{background:#f3e8ff;border:none;padding:20px;font-size:28px;font-weight:bold;border-radius:20px;cursor:pointer;transition:all 0.2s}
+        .num-key:active{transform:scale(.95);background:#764ba2;color:#fff}
+        .action-key{background:#e2e8f0}
+        .login-btn{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:#fff;border:none;padding:18px;border-radius:20px;font-size:20px;font-weight:bold;cursor:pointer;width:100%;margin-top:15px}
+        .error{color:#dc2626;margin-top:12px;font-size:16px}
+        .logo{font-size:48px;margin-bottom:15px}
+    </style>
+</head>
+<body>
+<div class="login-container">
+    <div class="logo">👨‍🍳</div>
+    <h2>Waiter Login - Smart Eat POS</h2>
+    <select id="waiterSelect"><option value="" disabled selected>Select your name</option></select>
+    <div class="pin-display" id="pinDisplay">●●●●</div>
+    <div class="number-pad">
+        <button class="num-key" onclick="addPinDigit(1)">1</button>
+        <button class="num-key" onclick="addPinDigit(2)">2</button>
+        <button class="num-key" onclick="addPinDigit(3)">3</button>
+        <button class="num-key" onclick="addPinDigit(4)">4</button>
+        <button class="num-key" onclick="addPinDigit(5)">5</button>
+        <button class="num-key" onclick="addPinDigit(6)">6</button>
+        <button class="num-key" onclick="addPinDigit(7)">7</button>
+        <button class="num-key" onclick="addPinDigit(8)">8</button>
+        <button class="num-key" onclick="addPinDigit(9)">9</button>
+        <button class="num-key action-key" onclick="clearPinDigit()">⌫</button>
+        <button class="num-key" onclick="addPinDigit(0)">0</button>
+        <button class="num-key action-key" onclick="clearAllPin()">C</button>
+    </div>
+    <button class="login-btn" onclick="login()">Login →</button>
+    <div id="loginError" class="error"></div>
+</div>
+<script>
+let enteredPin = "";
+let waiterData = [];
+
+async function loadWaiters() {
+    try {
+        const response = await fetch("/api/users");
+        const users = await response.json();
+        const waiterUsers = users.filter(u => u.role === "waiter" && u.is_active === true);
+        const select = document.getElementById("waiterSelect");
+        if (select) {
+            select.innerHTML = `<option value="" disabled selected>Select your name</option>` +
+                waiterUsers.map(w => `<option value="${w.full_name || w.username}" data-pin="${w.pin_code}">${w.full_name || w.username} (PIN: ${w.pin_code})</option>`).join("");
+        }
+        waiterData = waiterUsers;
+    } catch(e) { console.error("Failed to load waiters:", e); }
+}
+
+function addPinDigit(n){if(enteredPin.length<4){enteredPin+=n;updatePinDisplay();}}
+function clearPinDigit(){enteredPin=enteredPin.slice(0,-1);updatePinDisplay();}
+function clearAllPin(){enteredPin="";updatePinDisplay();}
+function updatePinDisplay(){document.getElementById('pinDisplay').innerHTML='●'.repeat(enteredPin.length)+'○'.repeat(4-enteredPin.length);}
+
+async function login(){
+    const name = document.getElementById('waiterSelect').value;
+    if(!name){
+        document.getElementById('loginError').innerText = "Select your name";
+        return;
+    }
+    const selectedOption = document.getElementById('waiterSelect').options[document.getElementById('waiterSelect').selectedIndex];
+    const expectedPin = selectedOption?.getAttribute('data-pin');
+    if(String(expectedPin) !== String(enteredPin)){
+        document.getElementById('loginError').innerText = "Invalid PIN";
+        clearAllPin();
+        return;
+    }
+    const waiter = waiterData?.find(w => (w.full_name === name || w.username === name));
+    if(waiter && waiter.is_active !== true){
+        document.getElementById('loginError').innerText = "Account deactivated. Contact admin.";
+        clearAllPin();
+        return;
+    }
+    
+    // Store login info and redirect to POS page
+    localStorage.setItem("waiter_logged_in", "true");
+    localStorage.setItem("waiter_name", name);
+    window.location.href = "/pos.html";
+}
+
+loadWaiters();
+</script>
+</body>
+</html>

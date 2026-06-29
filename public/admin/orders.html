@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Expires" content="0">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <title>Order Management - Smart Eat POS Admin</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="/css/style.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="admin-container">
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2 id="restaurantName">🍕 Smart Eat POS</h2>
+            <p id="userRoleDisplay"></p>
+        </div>
+        <div class="sidebar-nav">
+            <a href="/admin/index.html" class="nav-item">📊 Dashboard</a>
+            <a href="/admin/orders.html" class="nav-item">📋 Order Management</a>
+            <a href="/admin/menu.html" class="nav-item">🍽️ Menu Management</a>
+            <a href="/admin/staff.html" class="nav-item">👥 Staff Management</a>
+            <a href="/admin/roles.html" class="nav-item">🔐 Roles & Permissions</a>
+            <a href="/admin/payments.html" class="nav-item">💳 Payments</a>
+            <a href="/admin/voids.html" class="nav-item">⚠️ Voids & Refunds</a>
+            <a href="/admin/analytics.html" class="nav-item">📈 Reports & Analytics</a>
+            <a href="/admin/audit.html" class="nav-item">📜 Audit Logs</a>
+            <a href="/admin/discounts.html" class="nav-item">🏷️ Discounts</a>
+            <a href="/admin/tax.html" class="nav-item">🧾 Tax Settings</a>
+            <a href="/admin/settings.html" class="nav-item">⚙️ System Settings</a>
+            <a href="/admin/backup.html" class="nav-item">💾 Backup & Data</a>
+        </div>
+    </div>
+    <div class="main-content">
+        <div class="header">
+            <h2>📋 Order Management</h2>
+            <div><span id="adminNameDisplay"></span><button class="logout-btn" onclick="logout()">Logout</button></div>
+        </div>
+        <div style="background:#fff;border-radius:16px;padding:20px">
+            <div class="filter-bar">
+                <input type="text" id="orderSearch" placeholder="Search by Order # or Customer" class="filter-input" style="flex:2" onkeyup="loadOrders()">
+                <select id="orderStatusFilter" class="filter-input" onchange="loadOrders()">
+                    <option value="all">All Status</option>
+                    <option value="pending">Pending</option>
+                    <option value="paid">Paid</option>
+                    <option value="partial">Partial</option>
+                    <option value="voided">Voided</option>
+                </select>
+                <input type="date" id="orderDateFilter" class="filter-input" onchange="loadOrders()">
+                <button class="btn btn-primary" onclick="loadOrders()">Filter</button>
+                <button class="btn btn-success" onclick="exportOrders()">📥 Export CSV</button>
+            </div>
+            <div id="ordersList"></div>
+        </div>
+    </div>
+</div>
+<div id="orderDetailModal" class="modal">
+    <div class="modal-content">
+        <h3>📋 Order Details</h3>
+        <div id="orderDetailContent"></div>
+        <button onclick="closeModal('orderDetailModal')" class="btn btn-primary" style="margin-top:15px">Close</button>
+    </div>
+</div>
+<div id="notification"></div>
+<script src="/admin/admin.js"></script>
+<script>
+let allOrders = [];
+async function loadOrders() {
+    allOrders = await fetchAPI('/api/orders');
+    let filtered = [...allOrders];
+    const search = document.getElementById('orderSearch')?.value.toLowerCase() || '';
+    const statusFilter = document.getElementById('orderStatusFilter')?.value || 'all';
+    const dateFilter = document.getElementById('orderDateFilter')?.value || '';
+    if (search) filtered = filtered.filter(o => o.id.toString().includes(search) || o.customer_name?.toLowerCase().includes(search));
+    if (statusFilter !== 'all') filtered = filtered.filter(o => o.status === statusFilter);
+    if (dateFilter) filtered = filtered.filter(o => o.created_at?.startsWith(dateFilter));
+    const html = `<table class="data-table"><thead><tr><th>Order #</th><th>Customer</th><th>Waiter</th><th>Total</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody>${
+        filtered.map(o => `<tr>
+            <td><strong>#${o.id}</strong></td>
+            <td>${o.customer_name || 'Guest'}</td>
+            <td>${o.waiter || '-'}</td>
+            <td>KSh ${parseFloat(o.total).toFixed(2)}</td>
+            <td><span class="status-badge" style="background:${o.status==='paid'?'#d1fae5':o.status==='pending'?'#fef3c7':o.status==='voided'?'#fee2e2':'#fed7aa'};padding:4px 10px;border-radius:20px;font-size:11px">${o.status}</span></td>
+            <td>${new Date(o.created_at).toLocaleString()}</td>
+            <td><button class="btn btn-primary btn-sm" onclick="viewOrderDetails(${o.id})">View</button></td>
+        </tr>`).join('')
+    }</tbody></table>`;
+    document.getElementById('ordersList').innerHTML = html;
+}
+async function viewOrderDetails(orderId) {
+    const order = allOrders.find(o => o.id === orderId);
+    if (!order) return;
+    const itemsHtml = order.items?.map(item => `
+        <div class="order-detail-row"><span>${item.quantity}x ${item.item_name}</span><span>KSh ${parseFloat(item.item_price).toFixed(2)}</span></div>
+        ${item.modifiers?.length ? `<div style="font-size:11px;margin-left:15px">📌 ${item.modifiers.join(', ')}</div>` : ''}
+    `).join('') || '';
+    let actionDetails = '';
+    if (order.status === 'paid') {
+        actionDetails = `
+            <div class="order-detail-row"><span>💰 Cashier:</span><span>${order.paid_by || 'Unknown'}</span></div>
+            <div class="order-detail-row"><span>🕐 Payment Time:</span><span>${order.paid_at ? new Date(order.paid_at).toLocaleString() : 'N/A'}</span></div>
+            <div class="order-detail-row"><span>💳 Method:</span><span>${order.payment_method ? order.payment_method.toUpperCase() : 'N/A'}</span></div>
+        `;
+    } else if (order.status === 'voided') {
+        actionDetails = `
+            <div class="order-detail-row"><span>⚠️ Voided by:</span><span>${order.voided_by || 'Unknown'}</span></div>
+            <div class="order-detail-row"><span>📝 Reason:</span><span>${order.void_reason || '-'}</span></div>
+            <div class="order-detail-row"><span>🕐 Void Time:</span><span>${order.voided_at ? new Date(order.voided_at).toLocaleString() : 'N/A'}</span></div>
+        `;
+    }
+    document.getElementById('orderDetailContent').innerHTML = `
+        <div><h4>Order #${order.id}</h4>
+        <div class="order-detail-row"><span>👤 Customer:</span><span>${order.customer_name || 'Guest'}</span></div>
+        <div class="order-detail-row"><span>👨‍🍳 Waiter:</span><span>${order.waiter || '-'}</span></div>
+        <div class="order-detail-row"><span>📦 Type:</span><span>${order.order_type || 'dine_in'}</span></div>
+        <div class="order-detail-row"><span>📅 Date:</span><span>${new Date(order.created_at).toLocaleString()}</span></div>
+        <div class="order-detail-row"><span>📊 Status:</span><span>${order.status}</span></div>
+        <hr><h4>Items</h4>${itemsHtml}<hr>
+        <div class="order-detail-row"><span>💰 Subtotal:</span><span>KSh ${parseFloat(order.subtotal || order.total).toFixed(2)}</span></div>
+        ${order.container_fee > 0 ? `<div class="order-detail-row"><span>📦 Container Fee:</span><span>KSh ${parseFloat(order.container_fee).toFixed(2)}</span></div>` : ''}
+        ${order.delivery_fee > 0 ? `<div class="order-detail-row"><span>🚚 Delivery Fee:</span><span>KSh ${parseFloat(order.delivery_fee).toFixed(2)}</span></div>` : ''}
+        <div class="order-detail-row"><span><strong>TOTAL:</strong></span><span><strong>KSh ${parseFloat(order.total).toFixed(2)}</strong></span></div>
+        ${order.amount_paid ? `<div class="order-detail-row"><span>💵 Amount Paid:</span><span>KSh ${parseFloat(order.amount_paid).toFixed(2)}</span></div>` : ''}
+        ${actionDetails}
+        </div>
+    `;
+    document.getElementById('orderDetailModal').style.display = 'flex';
+}
+function exportOrders() {
+    let csv = "Order ID,Customer,Waiter,Total,Status,Date\n";
+    allOrders.forEach(o => {
+        csv += `${o.id},${o.customer_name || 'Guest'},${o.waiter || '-'},${parseFloat(o.total).toFixed(2)},${o.status},${new Date(o.created_at).toLocaleString()}\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `orders_export_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    showNotification("Orders exported to CSV");
+}
+function logout() { localStorage.clear(); window.location.href = '/admin/login.html'; }
+loadSystemSettings();
+loadOrders();
+setInterval(loadOrders, 30000);
+</script>
+    <script>
+        // Prevent back button after logout
+        window.addEventListener("pageshow", function(event) {
+            if (event.persisted || (window.performance && window.performance.navigation.type === 2)) {
+                if (!localStorage.getItem("admin_logged_in")) {
+                    window.location.href = "/admin/login.html";
+                }
+            }
+        });
+    </script>
+</body>
+</html>

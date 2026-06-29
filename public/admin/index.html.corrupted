@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard - Bulanda Canteen Admin</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="admin-container">
+    <div id="nav-placeholder"></div>
+    <div class="main-content">
+        <div class="header">
+            <h2>📊 Dashboard</h2>
+            <div><span id="adminNameDisplay"></span><button class="logout-btn" onclick="logout()">Logout</button></div>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card"><div class="stat-number" id="dashTotalSales">KSh 0</div><div class="stat-label">Total Sales</div></div>
+            <div class="stat-card"><div class="stat-number" id="dashTodaySales">KSh 0</div><div class="stat-label">Today's Sales</div></div>
+            <div class="stat-card"><div class="stat-number" id="dashTotalOrders">0</div><div class="stat-label">Total Orders</div></div>
+            <div class="stat-card"><div class="stat-number" id="dashPendingOrders">0</div><div class="stat-label">Pending Orders</div></div>
+        </div>
+        <div style="background:#fff;border-radius:16px;padding:20px;margin-bottom:20px">
+            <h3>Orders Per Waiter</h3>
+            <div class="filter-bar">
+                <button class="btn btn-primary" onclick="loadWaiterOrders('daily')">Daily</button>
+                <button class="btn btn-primary" onclick="loadWaiterOrders('weekly')">Weekly</button>
+                <button class="btn btn-primary" onclick="loadWaiterOrders('monthly')">Monthly</button>
+            </div>
+            <div id="waiterOrdersList"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+            <div style="background:#fff;border-radius:16px;padding:20px"><h3>Recent Orders</h3><div id="recentOrdersList"></div></div>
+            <div style="background:#fff;border-radius:16px;padding:20px"><h3>Best Sellers</h3><div id="bestSellersList"></div></div>
+        </div>
+    </div>
+</div>
+<div id="orderDetailModal" class="modal">
+    <div class="modal-content">
+        <h3>📋 Order Details</h3>
+        <div id="orderDetailContent"></div>
+        <button onclick="closeModal('orderDetailModal')" class="btn btn-primary" style="margin-top:15px">Close</button>
+    </div>
+</div>
+<div id="notification"></div>
+<script src="/admin/admin.js"></script>
+<script>
+let allOrders = [];
+
+async function loadData() {
+    allOrders = await fetchAPI('/api/orders');
+    updateDashboard();
+    await loadWaiterOrders('daily');
+}
+
+function updateDashboard() {
+    const totalSales = allOrders.filter(o => o.status === 'paid').reduce((s, o) => s + parseFloat(o.total), 0);
+    
+    const today = new Date().toISOString().split('T')[0];
+    const todaySales = allOrders.filter(o => o.status === 'paid' && o.paid_at?.startsWith(today)).reduce((s, o) => s + parseFloat(o.total), 0);
+    
+    const totalOrders = allOrders.filter(o => o.status !== 'voided').length;
+    const const pendingOrders = allOrders.filter(o => o.status === 'pending' || o.status === 'partial').length;
+    
+    document.getElementById('dashTotalSales').innerHTML = `<strong>KSh ${totalSales.toFixed(2)}</strong>`;
+    document.getElementById('dashTodaySales').innerHTML = `<strong>KSh ${todaySales.toFixed(2)}</strong>`;
+    document.getElementById('dashTotalOrders').innerHTML = `<strong>${totalOrders}</strong>`;
+    document.getElementById('dashPendingOrders').innerHTML = `<strong>${pendingOrders}</strong>`;
+    
+    const recent = [...allOrders].sort((a,b) => new Date(b.created_at) - new Date(a.created_at)).slice(0,5);
+    document.getElementById('recentOrdersList').innerHTML = recent.map(o => `
+        <div style="padding:12px;border-bottom:1px solid #e2e8f0;cursor:pointer;transition:all 0.2s" 
+             onclick="viewOrderDetails(${o.id})" 
+             onmouseover="this.style.background='#f8fafc'" 
+             onmouseout="this.style.background='transparent'">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+                <span><strong>Order #${o.id}</strong> - ${o.customer_name || 'Guest'}</span>
+                <span style="color:#3b82f6;font-weight:bold">KSh ${parseFloat(o.total).toFixed(2)}</span>
+            </div>
+            <div style="font-size:12px;color:#64748b;margin-top:4px">
+                ${o.status} | ${new Date(o.created_at).toLocaleString()}
+            </div>
+        </div>
+    `).join('');
+    
+    const itemSales = {};
+    allOrders.forEach(order => {
+        if (order.status === 'paid') {
+            order.items?.forEach(item => {
+                itemSales[item.item_name] = (itemSales[item.item_name] || 0) + item.quantity;
+            });
+        }
+    });
+    const best = Object.entries(itemSales).sort((a,b) => b[1] - a[1]).slice(0,5);
+    document.getElementById('bestSellersList').innerHTML = best.length > 0 ? best.map(([name,qty]) => `
+        <div style="padding:12px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between">
+            <span>${name}</span>
+            <span style="color:#10b981;font-weight:bold">${qty} sold</span>
+        </div>
+    `).join('') : '<div style="padding:20px;text-align:center;color:#64748b">No sales data yet</div>';
+}
+
+async function loadWaiterOrders(period) {
+    document.getElementById('waiterOrdersList').innerHTML = '<div style="text-align:center;padding:40px"><div class="loading-spinner">Loading...</div></div>';
+    
+    const paidOrders = allOrders.filter(o => o.status === 'paid');
+    const now = new Date();
+    let filtered = [];
+    let periodName = "";
+    
+    if (period === 'daily') {
+        const todayStr = now.toISOString().split('T')[0];
+        filtered = paidOrders.filter(o => o.paid_at?.startsWith(todayStr));
+        periodName = "Today";
+    } else if (period === 'weekly') {
+        const weekAgo = new Date(now);
+        weekAgo.setDate(now.getDate() - 7);
+        filtered = paidOrders.filter(o => {
+            if (!o.paid_at) return false;
+            const orderDate = new Date(o.paid_at);
+            return orderDate >= weekAgo;
+        });
+        periodName = "Last 7 Days";
+    } else if (period === 'monthly') {
+        const monthAgo = new Date(now);
+        monthAgo.setMonth(now.getMonth() - 1);
+        filtered = paidOrders.filter(o => {
+            if (!o.paid_at) return false;
+            const orderDate = new Date(o.paid_at);
+            return orderDate >= monthAgo;
+        });
+        periodName = "Last 30 Days";
+    }
+    
+    const waiterMap = new Map();
+    filtered.forEach(o => {
+        const waiter = o.waiter || '';
+        if (!waiterMap.has(waiter)) {
+            waiterMap.set(waiter, { orders: 0, total: 0 });
+        }
+        const data = waiterMap.get(waiter);
+        data.orders += 1;
+        data.total += parseFloat(o.total);
+    });
+    
+    const allWaiters = ['John Waiter', 'Mary Waiter', 'Peter Waiter', 'Sarah Waiter'];
+    allWaiters.forEach(waiter => {
+        if (!waiterMap.has(waiter)) {
+            waiterMap.set(waiter, { orders: 0, total: 0 });
+        }
+    });
+    
+    const sorted = Array.from(waiterMap.entries()).sort((a,b) => b[1].orders - a[1].orders);
+    const topWaiter = sorted.find(w => w[1].orders > 0);
+    const totalOrders = filtered.length;
+    const totalSales = filtered.reduce((s,o) => s + parseFloat(o.total), 0);
+    
+    let html = `<div style="margin-bottom:15px;padding:15px;background:linear-gradient(135deg,#667eea10,#764ba210);border-radius:12px">
+                    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px">
+                        <span><strong>📅 Period:</strong> ${periodName}</span>
+                        <span><strong>📊 Total Orders:</strong> ${totalOrders}</span>
+                        <span><strong>💰 Total Sales:</strong> KSh ${totalSales.toFixed(2)}</span>
+                    </div>
+                </div>`;
+    
+    if (topWaiter && topWaiter[1].orders > 0) {
+        html += `<div style="margin-bottom:15px;padding:15px;background:linear-gradient(135deg,#fef3c7,#fde68a);border-radius:12px">
+                    🏆 <strong>Top Performer:</strong> ${topWaiter[0]} with ${topWaiter[1].orders} orders (KSh ${topWaiter[1].total.toFixed(2)})
+                </div>`;
+    }
+    
+    html += `<table class="data-table"><thead><tr><th>Waiter</th><th>Orders</th><th>Total Sales</th><th>Performance</th></tr></thead><tbody>`;
+    
+    for (const [waiter, data] of sorted) {
+        let performance = '';
+        let performanceColor = '';
+        if (data.orders === 0) {
+            performance = '⚪ No activity';
+            performanceColor = '#64748b';
+        } else if (data.orders < 3) {
+            performance = '📈 Getting started';
+            performanceColor = '#f59e0b';
+        } else if (data.orders < 10) {
+            performance = '👍 Good job';
+            performanceColor = '#10b981';
+        } else {
+            performance = '🏆 Excellent!';
+            performanceColor = '#8b5cf6';
+        }
+        
+        html += `<tr>
+                    <td><strong>${waiter}</strong></td>
+                    <td>${data.orders} ${data.orders === 1 ? 'order' : 'orders'}</td>
+                    <td style="color:#3b82f6;font-weight:bold">KSh ${data.total.toFixed(2)}</td>
+                    <td style="color:${performanceColor}">${performance}</td>
+                </tr>`;
+    }
+    html += `</tbody></table>`;
+    document.getElementById('waiterOrdersList').innerHTML = html;
+}
+
+async function viewOrderDetails(orderId) {
+    const order = allOrders.find(o => o.id === orderId);
+    if (!order) return;
+    
+    const itemsHtml = order.items?.map(item => `
+        <div class="order-detail-row">
+            <span>${item.quantity}x ${item.item_name}</span>
+            <span style="font-weight:bold">KSh ${parseFloat(item.item_price).toFixed(2)}</span>
+        </div>
+        ${item.modifiers?.length ? `<div style="font-size:11px;color:#8b5cf6;margin-left:15px;margin-top:-5px;margin-bottom:5px">📌 ${item.modifiers.join(', ')}</div>` : ''}
+    `).join('') || '<div>No items</div>';
+    
+    let actionDetails = '';
+    if (order.status === 'paid') {
+        actionDetails = `
+            <div class="order-detail-row"><span>💰 Cashier:</span><span><strong>${order.paid_by || ''}</strong></span></div>
+            <div class="order-detail-row"><span>🕐 Payment Time:</span><span>${order.paid_at ? new Date(order.paid_at).toLocaleString() : 'N/A'}</span></div>
+            <div class="order-detail-row"><span>💳 Payment Method:</span><span>${order.payment_details?.[0]?.method?.toUpperCase() || 'N/A'}</span></div>
+        `;
+    } else if (order.status === 'voided') {
+        actionDetails = `
+            <div class="order-detail-row"><span>⚠️ Voided by:</span><span><strong>${order.voided_by || ''}</strong></span></div>
+            <div class="order-detail-row"><span>📝 Reason:</span><span>${order.void_reason || '-'}</span></div>
+            <div class="order-detail-row"><span>🕐 Void Time:</span><span>${order.voided_at ? new Date(order.voided_at).toLocaleString() : 'N/A'}</span></div>
+        `;
+    }
+    
+    document.getElementById('orderDetailContent').innerHTML = `
+        <div style="margin-bottom:15px">
+            <h4 style="color:#1e293b">Order #${order.id}</h4>
+            <div class="order-detail-row"><span>👤 Customer:</span><span><strong>${order.customer_name || 'Guest'}</strong></span></div>
+            <div class="order-detail-row"><span>👨‍🍳 Waiter:</span><span>${order.waiter || '-'}</span></div>
+            <div class="order-detail-row"><span>📦 Type:</span><span>${order.order_type || 'dine_in'}</span></div>
+            <div class="order-detail-row"><span>📅 Date:</span><span>${new Date(order.created_at).toLocaleString()}</span></div>
+            <div class="order-detail-row"><span>📊 Status:</span><span><span class="status-badge" style="background:${order.status==='paid'?'#d1fae5':order.status==='pending'?'#fef3c7':'#fee2e2'};padding:4px 12px;border-radius:20px">${order.status.toUpperCase()}</span></span></div>
+        </div>
+        <hr>
+        <h4 style="margin:10px 0">Items Ordered</h4>
+        ${itemsHtml}
+        <hr>
+        <div class="order-detail-row"><span>💰 Subtotal:</span><span>KSh ${parseFloat(order.subtotal || order.total).toFixed(2)}</span></div>
+        ${order.container_fee > 0 ? `<div class="order-detail-row"><span>📦 Container Fee:</span><span>KSh ${parseFloat(order.container_fee).toFixed(2)}</span></div>` : ''}
+        ${order.delivery_fee > 0 ? `<div class="order-detail-row"><span>🚚 Delivery Fee:</span><span>KSh ${parseFloat(order.delivery_fee).toFixed(2)}</span></div>` : ''}
+        <div class="order-detail-row" style="font-weight:bold;border-top:2px solid #e2e8f0;margin-top:10px;padding-top:10px">
+            <span>TOTAL:</span><span style="color:#3b82f6">KSh ${parseFloat(order.total).toFixed(2)}</span>
+        </div>
+        ${order.amount_paid ? `<div class="order-detail-row"><span>💵 Amount Paid:</span><span>KSh ${parseFloat(order.amount_paid).toFixed(2)}</span></div>` : ''}
+        ${actionDetails}
+    `;
+    document.getElementById('orderDetailModal').style.display = 'flex';
+}
+
+function logout() { localStorage.clear(); window.location.href = '/admin/login.html'; }
+
+fetch('/admin/nav.html').then(r=>r.text()).then(html=>{
+    document.getElementById('nav-placeholder').innerHTML=html;
+    document.querySelectorAll('.nav-item').forEach(n=>{
+        if(n.getAttribute('data-module')==='dashboard') n.classList.add('active');
+    });
+});
+loadSystemSettings();
+loadData();
+setInterval(loadData, 30000);
+</script>
+</body>
+</html>
